@@ -794,6 +794,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <!-- RIWAYAT -->
 <div class="sec" id="s-riwayat">
   <div class="ph"><div class="pt">📋 Riwayat Transaksi</div><div class="ps">Semua aktivitas produksi</div></div>
+  <div id="hapus-lama" style="margin-bottom:14px"></div>
   <div class="sgrid">
     <div class="sc"><div class="scl">Setor Jahitan</div><div class="scv" style="color:var(--a)" id="st-j">0</div></div>
     <div class="sc"><div class="scl">Setor Guntingan</div><div class="scv" style="color:var(--g)" id="st-g">0</div></div>
@@ -1716,7 +1717,7 @@ function go(name) {
   document.getElementById("s-"+name).classList.add("active");
   document.getElementById("t-"+name).classList.add("active");
   if (location.hash.slice(1) !== name) location.hash = name;
-  if (name==="riwayat")    { loadRiwayat(); loadStats(); }
+  if (name==="riwayat")    { loadRiwayat(); loadStats(); loadHapusLama(); }
   if (name==="kasbon")     loadKasbonHist();
   if (name==="bayar")      loadBayarHist();
   if (name==="qc")         { loadQCHist(); loadQCTunggu(); loadQCRetur(); }
@@ -2221,7 +2222,7 @@ function bukuAsal(pre, orang, src) {
   // Catatan yang dihapus SEBELUM Des 2026 — stoknya tidak ikut dikembalikan, jadi angka di sistem masih memuat efeknya.
   // Penghapusan baru (stokDibalik) sudah membalik stok → tidak dihitung lagi.
   src.hl.forEach(h => {
-    if (h.stokDibalik) return;
+    if (h.stokDibalik || h.dicek === "dipulihkan") return;
     const d = h.data || {}; let tanda = 0, label = "", cocok = false;
     if (h.col === "transaksi") {
       if (pre === "g" && d.type === "gunting" && d.orang === orang) { cocok = true; tanda = -1; label = "Setor Guntingan"; }
@@ -2371,7 +2372,33 @@ async function rencanaBalik(col, d) {
     return { ok: true, peringatan: ada < m ? `Stok ${d.kain} sekarang ${ada} m, kurang dari ${m} m yang akan ditarik — sebagian kain sudah dipakai. Stok menjadi 0.` : "",
       simpan: async () => { ks[d.kain] = Math.max(0, +(ada - m).toFixed(2)); await fsSet("config", "stok_kain", ks); return `stok ${d.kain} −${m} m` } }
   }
-  return { ok: true, tanpaStok: true, simpan: async () => "" }   // data tanpa efek stok yang dibalik di sini
+  if (col === "qc") {
+    if (d.status === "menunggu" || d.status === "ditolak") return { ok: true, tanpaStok: true, simpan: async () => "" }   // belum mengubah stok
+    if (d.status !== "disetujui" && !d.dariSetor) return { ok: false, alasanTolak: "QC lama (sebelum alur setor → QC) — stoknya tidak bisa dibalik otomatis. Gunakan koreksi stok manual." }
+    const pj = d.penjahit, sm = await ambil("stok"), sj = await ambil("stok_jahitan"), perbaiki = (+d.totalReject || 0) > 0 && (d.nasibReject || "perbaiki") === "perbaiki"
+    const habisJadi = (d.items || []).filter(i => kurang(sm, kunciTx(i), +i.ok || 0))
+    if (habisJadi.length) return { ok: false, alasanTolak: `Barang jadi dari QC ini sebagian sudah keluar/terpakai (${habisJadi.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu Stok Keluar-nya, atau koreksi manual.` }
+    const habisFix = perbaiki ? (d.items || []).filter(i => (+i.reject || 0) && kurang(sj[pj], kunciTx(i), +i.reject)) : []
+    if (habisFix.length) return { ok: false, alasanTolak: `Barang reject yang dikembalikan ke ${pj} sudah disetor ulang (${habisFix.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu setoran ulangnya.` }
+    return { ok: true, simpan: async () => {
+      const ss = await ambil("stok_setor"); ss[pj] = ss[pj] || {}; sj[pj] = sj[pj] || {}
+      ;(d.items || []).forEach(i => { const k = kunciTx(i), ok = +i.ok || 0, rj = +i.reject || 0
+        sm[k] = (+sm[k] || 0) - ok; ss[pj][k] = (+ss[pj][k] || 0) + ok + rj; if (perbaiki && rj) sj[pj][k] = (+sj[pj][k] || 0) - rj })
+      await fsSet("config", "stok", sm); await fsSet("config", "stok_setor", ss); if (perbaiki) await fsSet("config", "stok_jahitan", sj)
+      return `stok jadi −${(d.items || []).reduce((t, i) => t + (+i.ok || 0), 0)} pcs, kembali ke antrean QC ${pj}` } }
+  }
+  if (col === "keluar") {
+    return { ok: true, simpan: async () => { const sm = await ambil("stok"); (d.items || []).forEach(i => { const k = kunciTx(i); sm[k] = (+sm[k] || 0) + (+i.pcs || 0) }); await fsSet("config", "stok", sm)
+      return `stok jadi +${d.totalPcs || (d.items || []).reduce((t, i) => t + (+i.pcs || 0), 0)} pcs (kembali)` } }
+  }
+  if (col === "alih_tugas") {
+    const sj = await ambil("stok_jahitan"), habis = (d.items || []).filter(m => kurang(sj[d.ke], m.item, +m.qty || 0))
+    if (habis.length) return { ok: false, alasanTolak: `Bahan yang dialihkan sebagian sudah disetor ${d.ke} (${habis.map(m => m.item.replace("||", " ")).join(", ")}). Hapus dulu setorannya.` }
+    return { ok: true, simpan: async () => { sj[d.dari] = sj[d.dari] || {}; sj[d.ke] = sj[d.ke] || {}
+      ;(d.items || []).forEach(m => { const q = +m.qty || 0; sj[d.ke][m.item] = (+sj[d.ke][m.item] || 0) - q; sj[d.dari][m.item] = (+sj[d.dari][m.item] || 0) + q })
+      await fsSet("config", "stok_jahitan", sj); return `bahan kembali dari ${d.ke} ke ${d.dari}` } }
+  }
+  return { ok: true, tanpaStok: true, simpan: async () => "" }   // data tanpa efek stok (kasbon, pembayaran, dll)
 }
 async function hapusDenganBalik(col, id) {
   const d = await fsGet(col, id); if (!d) { toast("Data sudah tidak ada", "w"); return false }
@@ -2385,10 +2412,51 @@ async function hapusDenganBalik(col, id) {
   const alasan = (prompt(`Hapus data ini?${rb.tanpaStok ? "" : "\nStok akan dikembalikan seperti sebelum data ini diinput."}${rb.peringatan ? "\n\n⚠️ " + rb.peringatan : ""}\n\nTulis alasan hapus (wajib):`) || "").trim()
   if (!alasan) { toast("Dibatalkan — alasan hapus wajib diisi", "w"); return false }
   const ringkas = await rb.simpan()
-  await catatHapus(col, id, alasan, ringkas || null)
+  await catatHapus(col, id, alasan, ringkas || (rb.tanpaStok ? "tanpa efek stok" : "dibalik"))
   await fsDel(col, id)
   toast("Dihapus" + (ringkas ? " · " + ringkas : ""))
   return true
+}
+
+// ── PENGHAPUSAN LAMA (sebelum stok dibalik otomatis) — dicek satu per satu oleh Admin ──
+const LABEL_HAPUS = { gunting: "Setor Guntingan", ambil: "Ambil Jahitan", jahit: "Setor Jahitan" }
+const namaHapus = h => h.col === "transaksi" ? (LABEL_HAPUS[h.data?.type] || "Transaksi") : ({ kain_ambil: "Pengambilan Kain", kain_masuk: "Kain Masuk", qc: "QC", keluar: "Stok Keluar", alih_tugas: "Alih Tugas", kasbon: "Kasbon", pembayaran: "Pembayaran" }[h.col] || h.col)
+async function loadHapusLama() {
+  const el = document.getElementById("hapus-lama"); if (!el) return
+  if (role !== "admin") { el.innerHTML = ""; return }
+  const list = (await fsAll("hapus_log")).filter(h => !h.stokDibalik && !h.dicek && h.col !== "hapus_log").sort((a, b) => String(b.tanggal || "").localeCompare(String(a.tanggal || "")))
+  window._hapusLama = list
+  if (!list.length) { el.innerHTML = ""; return }
+  el.innerHTML = `<div class="card" style="border:1.5px solid rgba(245,158,11,.5)"><div class="ct">🗑 Penghapusan lama perlu dicek (${list.length})</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Data ini dihapus sebelum stok dibalik otomatis — <b>stoknya masih memuat efek data ini</b>. Pilih per data:<br>↩️ <b>Pulihkan</b> = data muncul lagi apa adanya (stok tidak diubah, upah ikut tercatat lagi) · 🔄 <b>Balik stok</b> = barangnya memang tidak ada, stok dikoreksi · ✓ <b>Sudah beres</b> = sudah diinput ulang dengan benar</div>
+    ${list.map((h, n) => { const d = h.data || {}, isi = d.items ? d.items.map(i => `${escH(i.nama)} ${escH(i.ukuran)} ×${i.pcs ?? i.ok ?? ""}`).join(", ") : d.rows ? `${escH(d.item || "")}: ${d.rows.map(r => r.ukuran + " ×" + r.pcs).join(", ")}` : d.kain ? `${escH(d.kain)} ${d.meter ?? ""} m` : d.jumlah ? fmtRp(d.jumlah) : ""
+      const stok = !["kasbon", "pembayaran"].includes(h.col)
+      return `<div style="border-top:1px solid var(--b);padding:8px 0;font-size:12px">
+        <div><b>${namaHapus(h)}</b> · ${fmtTgl(d.tanggal || d.tgl)} · ${escH(d.orang || d.operator || d.penjahit || d.dari || "")}${d.totalPcs ? " · " + d.totalPcs + " pcs" : ""}${d.meterPerKain ? " · " + Object.entries(d.meterPerKain).map(([k, m]) => m + " m " + escH(k)).join(", ") : ""}</div>
+        <div style="color:var(--t2)">${isi}</div>
+        <div style="color:var(--t2)">Diinput ${escH(d.createdByNama || "-")} · dihapus ${escH(h.olehNama || "-")} ${fmtTgl(h.tanggal)}${h.alasan ? " · alasan: " + escH(h.alasan) : " · tanpa alasan"}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button class="btsm" onclick="putusHapusLama(${n},'pulihkan')">↩️ Pulihkan</button>${stok ? `<button class="btsm" onclick="putusHapusLama(${n},'balik')">🔄 Balik stok</button>` : ""}<button class="btsm" onclick="putusHapusLama(${n},'beres')">✓ Sudah beres</button></div></div>` }).join("")}</div>`
+}
+async function putusHapusLama(n, aksi) {
+  if (role !== "admin") return
+  const h = (window._hapusLama || [])[n]; if (!h) return
+  const tandai = async (dicek, extra = {}) => db.collection("hapus_log").doc(h._id).update({ dicek, dicekOleh: unama || uname || "admin", dicekTgl: hariIniISO(), ...extra })
+  if (aksi === "pulihkan") {
+    if (await fsGet(h.col, h.docId)) { toast("Data dengan ID ini sudah ada — tandai Sudah beres saja", "w"); return }
+    if (!await confirm2(`Pulihkan ${namaHapus(h)} ${fmtTgl(h.data?.tanggal || h.data?.tgl)}?<br>Data muncul lagi apa adanya. <b>Stok tidak diubah</b> (stoknya memang masih memuat data ini).`)) return
+    await db.collection(h.col).doc(h.docId).set({ ...h.data, dipulihkan: { oleh: unama || uname || "admin", tgl: hariIniISO(), dariHapus: h._id } })
+    await tandai("dipulihkan"); toast("↩️ Data dipulihkan")
+  } else if (aksi === "balik") {
+    const rb = await rencanaBalik(h.col, h.data || {})
+    if (!rb.ok) return showAlert("Belum bisa dibalik", rb.alasanTolak)
+    const alasan = (prompt(`Balik stok ${namaHapus(h)} ${fmtTgl(h.data?.tanggal || h.data?.tgl)}?${rb.peringatan ? "\n⚠️ " + rb.peringatan : ""}\n\nTulis alasannya (wajib):`) || "").trim(); if (!alasan) return
+    const ringkas = await rb.simpan()
+    await tandai("dibalik", { stokDibalik: ringkas || "dibalik", alasanBalik: alasan }); toast("🔄 Stok dibalik · " + (ringkas || ""))
+  } else {
+    const ket = (prompt("Catatan (opsional), mis. sudah diinput ulang tgl …:") ?? null); if (ket === null) return
+    await tandai("beres", { catatanCek: ket.trim() }); toast("✓ Ditandai beres")
+  }
+  loadHapusLama(); loadRiwayat?.()
 }
 
 function tutupAsal() { document.getElementById("asal-mo").style.display = "none"; }

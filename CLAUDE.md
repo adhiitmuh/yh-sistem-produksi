@@ -135,5 +135,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Ambil jahitan: bahan penjahit −, guntingan kembali ke operator asal (`transaksi.dariOperator`, dicatat sejak Des 2026; data lama → operator terakhir yang menyetor item itu). Ditolak bila sudah disetor.
 - Setor jahitan (qcWajib): antrean QC −, bahan kembali ke penjahit. Ditolak bila sudah di-QC; setoran lama tanpa QC tidak bisa dibalik otomatis.
 - Pengambilan kain: pegangan operator −, meter kembali ke stok kain. Ditolak bila sudah disetor guntingan. Kain masuk: stok kain − (min 0, peringatan).
-- Staff hanya boleh hapus transaksi input sendiri di hari yang sama; lainnya Admin. QC/Stok Keluar/Alih Tugas/kasbon dll: alasan wajib, stok belum dibalik otomatis (Admin).
+- QC (disetujui): stok jadi −ok, antrean QC +ok+reject, reject "perbaiki" ditarik dari penjahit; ditolak bila barang jadi sudah keluar / reject sudah disetor ulang. QC menunggu/ditolak: tanpa efek stok. Stok Keluar: stok jadi kembali. Alih Tugas: bahan kembali ke penjahit asal (ditolak bila sudah disetor).
+- Staff hanya boleh hapus transaksi input sendiri di hari yang sama; lainnya Admin. Kasbon/pembayaran: tanpa efek stok. Semua penghapusan baru punya `stokDibalik` (atau "tanpa efek stok").
+- Riwayat → "Penghapusan lama perlu dicek" (Admin, `loadHapusLama`/`putusHapusLama`): hapus_log tanpa `stokDibalik`/`dicek` → ↩️ Pulihkan (doc dibuat lagi dengan id lama, stok tidak diubah, `dicek:'dipulihkan'`), 🔄 Balik stok (`rencanaBalik`, `dicek:'dibalik'`), ✓ Sudah beres (`dicek:'beres'`).
 - "Asal angka stok" melewati hapus_log yang `stokDibalik` (efeknya sudah dibalik).
