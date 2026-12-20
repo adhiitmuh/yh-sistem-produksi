@@ -432,8 +432,9 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
   </div>
   <div class="card" id="kain-usulan-wrap" style="display:none;margin-bottom:14px"></div>
   <div class="card khusus-gudang-info" data-izin="kainMasuk" style="display:none;font-size:12px;color:var(--t2)">🔒 Kain masuk hanya dicatat oleh <b>Admin</b> atau <b>petugas gudang</b> — supaya yang mengeluarkan kain berbeda dengan yang memakai kain. Riwayat & stok tetap bisa dilihat di bawah.</div>
-  <div class="card khusus-gudang" data-izin="kainMasuk">
+  <div class="card khusus-gudang" data-izin="kainMasuk" id="km-card">
     <div class="ct">➕ Input Kain Masuk</div>
+    <div id="km-dari-opname" style="display:none;font-size:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);border-radius:10px;padding:8px 10px;margin-bottom:10px"></div>
     <div class="g2" style="margin-bottom:10px">
       <div class="fg"><label>Tanggal</label><input type="date" id="km-tgl"></div>
       <div class="fg"><label>Kain & Kode Warna</label>
@@ -973,6 +974,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <div class="sec" id="s-modal">
   <div class="ph"><div class="pt">💰 Dashboard Modal</div><div class="ps">Analisis modal, harga jual & margin per item — Admin only</div></div>
   <div class="sgrid" id="modal-stats"></div>
+  <div class="card" id="kain-tanpa-harga" style="margin-bottom:14px"></div>
   <div class="card">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
       <div class="ct" style="margin-bottom:0">🏷️ Rincian Modal Per Item</div>
@@ -3107,7 +3109,7 @@ async function loadOpname() {
   el.innerHTML = (telat.length ? `<div style="font-size:12px;color:var(--r);margin-bottom:8px">⚠ Belum dihitung &gt; 7 hari: ${telat.map(k => { const w = warnaKain(k); return (w ? kotakWarna(w.v.hex) : "") + escH(k) }).join(", ")}</div>` : `<div style="font-size:12px;color:var(--g);margin-bottom:8px">✓ Semua kain sudah dihitung dalam 7 hari terakhir</div>`)
     + (menunggu.length ? `<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;margin-bottom:4px">Menunggu persetujuan Admin (${menunggu.length})</div>` + menunggu.map(o => { const w = warnaKain(o.kain), sel = +(o.hitung - o.sistem).toFixed(2)
       return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
-        <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b> · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b><br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
+        <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b>${o.dugaMasukTerlewat ? ` <span style="color:#f59e0b;font-weight:700">· staff: ada kain datang belum dicatat</span>` : ""} · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b><br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
         ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${o.kain}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
 }
 function opInfo() {
@@ -3119,25 +3121,86 @@ function opInfo() {
   el.innerHTML = (role === "admin" ? `Stok sistem: <b>${sis} m</b>` : "Hitung fisik dulu, angka sistem dicek Admin") + (window._opTerakhir?.[k] ? ` · terakhir dihitung ${fmtTgl(window._opTerakhir[k])}` : " · belum pernah dihitung")
 }
 function opPilihKatalog() { pilihDariKatalog(nama => { const sel = document.getElementById("op-kain"); if (![...sel.options].some(o => o.value === nama)) sel.add(new Option(nama, nama)); sel.value = nama; opInfo() }) }
+// Selisih hitung fisik vs sistem dianggap besar bila ≥ 20 m, atau ≥ 10% (min. 5 m)
+const selisihOpnameBesar = (sistem, hitung) => { const d = Math.abs(hitung - sistem); return d >= 20 || (d >= 5 && d >= 0.1 * Math.max(sistem, 1)) }
 async function kirimOpname() {
   const kain = document.getElementById("op-kain").value, mStr = document.getElementById("op-meter").value
   if (!kain || mStr === "") return toast("Pilih kain dan isi hasil hitung (meter)", "w")
   const hitung = +(+mStr).toFixed(2), sistem = +(+(( (await db.collection("config").doc("stok_kain").get()).data() || {})[kain] || 0)).toFixed(2)
+  let dugaMasukTerlewat = false
+  // Hasil hitung jauh LEBIH BANYAK dari catatan → biasanya ada kain datang yang belum dicatat di Kain Masuk
+  if (hitung > sistem && selisihOpnameBesar(sistem, hitung)) {
+    const bisaCatat = role === "admin" || bolehGudang("kainMasuk")
+    const catatDulu = await confirm2(`Hasil hitung ${kain} jauh lebih banyak dari catatan sistem.<br><br><b>Apakah ada kain baru datang yang belum dicatat di Kain Masuk?</b><br><br>` +
+      (bisaCatat ? `Tekan <b>Ya</b> untuk mencatat Kain Masuk dulu (dengan supplier & harga). Tekan <b>Batal</b> kalau tidak ada kain baru.` : `Tekan <b>Ya</b> kalau ada — hitungan tetap dikirim dengan tanda "kain masuk belum dicatat" dan Admin/petugas gudang diminta mencatatnya. Tekan <b>Batal</b> kalau tidak ada kain baru.`))
+    if (catatDulu && bisaCatat) {
+      const sel = document.getElementById("km-kain"); if (sel && ![...sel.options].some(o => o.value === kain)) sel.add(new Option(kain, kain))
+      if (sel) { sel.value = kain; kmTampilPilihan() }
+      document.getElementById("km-ket").value = "Kain datang yang belum dicatat (ketahuan saat hitung stok)"
+      sorotBagian("km-card"); return toast("Isi tanggal datang, jumlah, supplier & harga per meter, lalu simpan. Setelah itu hitung ulang kalau perlu.", "w")
+    }
+    dugaMasukTerlewat = !!catatDulu
+  }
   if (!await confirm2(`Kirim hasil hitung ${kain}: ${hitung} m?`)) return
-  await fsAdd("opname_kain", { kain, hitung, sistem, ket: document.getElementById("op-ket").value.trim(), oleh: unama || uname || "", olehUid: uid || "", tanggal: hariIniISO(), status: role === "admin" ? "menunggu" : "menunggu" })
+  await fsAdd("opname_kain", { kain, hitung, sistem, ket: document.getElementById("op-ket").value.trim(), oleh: unama || uname || "", olehUid: uid || "", tanggal: hariIniISO(), status: "menunggu", ...(dugaMasukTerlewat ? { dugaMasukTerlewat: true } : {}) })
   document.getElementById("op-meter").value = ""; document.getElementById("op-ket").value = ""
   toast(role === "admin" ? "Tercatat — setujui di daftar bawah untuk mengubah stok" : "📨 Hasil hitung dikirim ke Admin"); loadOpname()
 }
+// Admin memilih penyebab selisih besar: kain masuk terlewat (→ form Kain Masuk, harga wajib) atau koreksi (alasan wajib)
+function pilihPenyebabOpname(o, dari, sel) {
+  return new Promise(res => {
+    const lebih = sel > 0, bg = document.createElement("div")
+    bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:8000;display:flex;align-items:center;justify-content:center;padding:14px"
+    bg.innerHTML = `<div style="background:var(--s);color:var(--t);border:1px solid var(--b2);border-radius:14px;max-width:460px;width:100%;padding:18px;max-height:90vh;overflow:auto">
+      <div style="font-weight:800;font-size:15px;margin-bottom:6px">⚠️ Selisih besar: ${escH(o.kain)}</div>
+      <div style="font-size:13px;margin-bottom:12px">Sistem <b>${dari} m</b> → hitung fisik <b>${o.hitung} m</b> = <b style="color:var(--r)">${lebih ? "+" : ""}${sel} m</b>${o.dugaMasukTerlewat ? `<br><span style="color:#f59e0b">Staff menandai: ada kain datang yang belum dicatat.</span>` : ""}</div>
+      ${lebih ? `<button class="btn btg" id="pp-masuk" style="width:100%;margin-bottom:8px;text-align:left">📥 Ada kain masuk yang belum dicatat<br><span style="font-size:11px;font-weight:400;opacity:.8">Buka form Kain Masuk (tanggal, supplier, harga) — stok & modal kain sama-sama benar</span></button>` : ""}
+      <div style="border:1px solid var(--b);border-radius:10px;padding:10px;margin-bottom:10px">
+        <div style="font-weight:700;font-size:13px;margin-bottom:6px">✏️ ${lebih ? "Koreksi pemakaian / salah hitung" : "Kain rusak / hilang / pemakaian belum dicatat"}</div>
+        <div style="font-size:11px;color:var(--t2);margin-bottom:6px">${lebih ? `Stok di-set ke ${o.hitung} m <b>tanpa harga</b> (tercatat di laporan "kain bertambah tanpa harga").` : `Stok di-set ke ${o.hitung} m.`} Alasan wajib.</div>
+        <input type="text" id="pp-alasan" placeholder="${lebih ? "cth: meter per pcs saat ambil kain terlalu besar" : "cth: 3 m kena noda, dibuang"}" style="width:100%;margin-bottom:6px">
+        <button class="btsm" id="pp-koreksi">Simpan koreksi</button>
+      </div>
+      <button class="btn btn-tutup" id="pp-batal" style="width:100%">Batal</button></div>`
+    document.body.appendChild(bg)
+    const tutup = v => { bg.remove(); res(v) }
+    bg.querySelector("#pp-batal").onclick = () => tutup(null)
+    bg.querySelector("#pp-masuk")?.addEventListener("click", () => tutup({ jenis: "masuk" }))
+    bg.querySelector("#pp-koreksi").onclick = () => { const a = bg.querySelector("#pp-alasan").value.trim(); if (!a) return toast("Tulis alasannya dulu", "w"); tutup({ jenis: "koreksi", alasan: a }) }
+  })
+}
+// Kain masuk yang terlewat dicatat dari hitung ulang: form Kain Masuk diisi, setelah disimpan hitung ulang ditandai selesai
+let _opLewatKM = null
+function bukaKainMasukDariOpname(o, sel) {
+  _opLewatKM = { id: o._id, kain: o.kain, selisih: sel, tanggal: o.tanggal, oleh: o.oleh || "" }
+  const k = document.getElementById("km-kain"); if (k && ![...k.options].some(x => x.value === o.kain)) k.add(new Option(o.kain, o.kain))
+  if (k) { k.value = o.kain; kmTampilPilihan() }
+  document.getElementById("km-meter").value = sel
+  const ord = document.getElementById("km-ord"); if (ord) { if (![...ord.options].some(x => x.value === STOK_ORDER)) ord.add(new Option("📦 Untuk stok (bukan order customer)", STOK_ORDER)); ord.value = STOK_ORDER }
+  document.getElementById("km-ket").value = `Kain masuk terlewat — dari hitung ulang ${o.tanggal || ""} oleh ${o.oleh || "staff"}`
+  const info = document.getElementById("km-dari-opname")
+  if (info) { info.style.display = ""; info.innerHTML = `📥 Mencatat kain masuk yang terlewat: <b>${escH(o.kain)}</b> (selisih +${sel} m). Isi <b>tanggal datang</b>, <b>supplier</b> & <b>harga per meter (wajib)</b>, lalu Simpan — hitung ulang otomatis ditandai selesai. <a href="javascript:void(0)" onclick="batalKainMasukDariOpname()" style="color:var(--r)">Batal</a>` }
+  document.getElementById("km-harga")?.focus(); sorotBagian("km-card")
+}
+function batalKainMasukDariOpname() { _opLewatKM = null; const i = document.getElementById("km-dari-opname"); if (i) i.style.display = "none" }
 async function putusOpname(id, setuju) {
   if (role !== "admin") return
   const o = await fsGet("opname_kain", id); if (!o) return loadOpname()
+  o._id = id
+  let lewat = "", alasanKoreksi = ""
   if (setuju) {
-    const ref = db.collection("config").doc("stok_kain"), st = (await ref.get()).data() || {}, dari = +(st[o.kain] || 0)
-    if (!await confirm2(`Set stok ${o.kain}: ${dari} m → ${o.hitung} m?`)) return
+    const ref = db.collection("config").doc("stok_kain"), st = (await ref.get()).data() || {}, dari = +(+(st[o.kain] || 0)).toFixed(2), sel = +(o.hitung - dari).toFixed(2)
+    if (selisihOpnameBesar(dari, o.hitung)) {
+      const pil = await pilihPenyebabOpname(o, dari, sel); if (!pil) return
+      if (pil.jenis === "masuk") return bukaKainMasukDariOpname(o, sel)
+      lewat = "koreksi"; alasanKoreksi = pil.alasan
+    } else if (!await confirm2(`Set stok ${o.kain}: ${dari} m → ${o.hitung} m?`)) return
     st[o.kain] = o.hitung; await ref.set(st)
-    await fsAdd("koreksi_stok", { jenis: "kain", pemegang: "", kunci: o.kain, dari, ke: o.hitung, alasan: `Hitung fisik oleh ${o.oleh || "staff"}${o.ket ? " (" + o.ket + ")" : ""}`, oleh: unama || uname || "admin", tanggal: hariIniISO() })
+    await fsAdd("koreksi_stok", { jenis: "kain", pemegang: "", kunci: o.kain, dari, ke: o.hitung,
+      alasan: `Hitung fisik oleh ${o.oleh || "staff"}${o.ket ? " (" + o.ket + ")" : ""}${alasanKoreksi ? " — " + alasanKoreksi : ""}`,
+      ...(sel > 0 ? { tanpaHargaMeter: sel } : {}), sumberKoreksi: "opname", oleh: unama || uname || "admin", tanggal: hariIniISO() })
   }
-  await db.collection("opname_kain").doc(id).update({ status: setuju ? "disetujui" : "ditolak", diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() })
+  await db.collection("opname_kain").doc(id).update({ status: setuju ? "disetujui" : "ditolak", ...(lewat ? { lewat, alasanKoreksi } : {}), diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() })
   toast(setuju ? "✅ Stok kain diperbarui" : "Hasil hitung ditolak"); loadOpname(); loadStokKain()
 }
 
@@ -4492,10 +4555,13 @@ async function submitKainMasuk() {
   if (role !== "admin" && katalog.jenis.length && !warnaKain(kain)) { toast("Pilih kain lewat 🎨 Pilih dari katalog — kode & warna wajib supaya stok per warna jelas", "w"); return kmPilihKatalog() }
   if(!wajibOrder("km-ord")) return;
   const kmOrd = document.getElementById("km-ord").value, hargaMeter = parseRpIn(document.getElementById("km-harga").value);
+  const dariOp = _opLewatKM && _opLewatKM.kain === kain ? _opLewatKM : null
+  if (dariOp && !(hargaMeter > 0)) { document.getElementById("km-harga").focus(); return toast("Harga per meter wajib diisi untuk kain masuk yang terlewat — supaya modal kain benar", "w") }
   if(!await confirm2(`Simpan masuk ${meter}m ${kain}${namaOrder(kmOrd)==="STOK"?" untuk stok umum":" untuk order "+namaOrder(kmOrd)}?`)) return;
   const fFoto = _kmFotoTempel || document.getElementById("km-foto").files[0]
   let foto = ""; if (fFoto) { try { [foto] = await uploadFotos([fFoto]) } catch (e) { toast("Foto gagal diproses — data tetap disimpan tanpa foto", "w") } }
-  await fsAdd("kain_masuk",{tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{})});
+  const kmId = await fsAdd("kain_masuk",{tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{}),...(dariOp?{dariOpname:dariOp.id}:{})});
+  if (dariOp) { try { await db.collection("opname_kain").doc(dariOp.id).update({ status: "disetujui", lewat: "kain_masuk", kainMasukId: kmId, kainMasukMeter: meter, diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() }) } catch (e) { console.warn("opname:", e) } batalKainMasukDariOpname(); loadOpname() }
   const wF = warnaKain(kain)
   if (foto && wF && !wF.v.adaFoto) { try { const sebelum = { ...wF.v }
     await db.collection("katalog_foto").doc(idFotoKatalog(wF.j, wF.v)).set({ foto, jenis: wF.j.nama, kode: wF.v.kode }); wF.v.adaFoto = true; await simpanKatalog()
@@ -4734,7 +4800,26 @@ function addGuntingFromKain(item, ukuran, qty, btn) {
 
 // ── MODAL DASHBOARD ───────────────────────────────────────────────────────────
 const BAHAN_LAIN = ["kancing","puring","kain_keras","lobang_kancing","setrika","bordiran","upah_gunting"];
+// Kain yang bertambah tanpa harga per bulan: lewat hitung ulang/koreksi (stok naik) atau Kain Masuk tanpa harga per meter.
+// Angka besar = ada kain datang yang tidak dicatat dengan harga → modal kain order terlalu kecil.
+async function loadKainTanpaHarga() {
+  const el = document.getElementById("kain-tanpa-harga"); if (!el) return
+  const [kor, km] = await Promise.all([fsAll("koreksi_stok"), fsAll("kain_masuk")])
+  const per = {}
+  const tambah = (bln, kain, m, jenis) => { if (!(m > 0)) return; const b = (per[bln] ||= { opname: 0, km: 0, kain: {} }); b[jenis] += m; b.kain[kain] = (b.kain[kain] || 0) + m }
+  kor.filter(k => k.jenis === "kain" && (+k.ke || 0) > (+k.dari || 0)).forEach(k => tambah(String(k.tanggal || "").slice(0, 7), k.kunci, +k.tanpaHargaMeter || ((+k.ke || 0) - (+k.dari || 0)), "opname"))
+  km.filter(k => !(+k.hargaMeter > 0)).forEach(k => tambah(String(k.tanggal || "").slice(0, 7), k.kain, +k.meter || 0, "km"))
+  const bulan = Object.keys(per).filter(Boolean).sort().reverse().slice(0, 6)
+  const f = n => (+n).toLocaleString("id-ID", { maximumFractionDigits: 1 })
+  el.innerHTML = `<div class="ct">🧵 Kain bertambah tanpa harga</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Meter kain yang masuk stok <b>tanpa harga</b>: lewat hitung ulang/koreksi, atau Kain Masuk tanpa harga per meter. Angka besar berarti ada kain datang yang tidak dicatat lengkap — modal kain di order jadi terlalu kecil.</div>
+    ${bulan.length ? `<div style="overflow-x:auto"><table><thead><tr><th>Bulan</th><th style="text-align:right">Hitung ulang / koreksi</th><th style="text-align:right">Kain Masuk tanpa harga</th><th>Kain terbanyak</th></tr></thead><tbody>
+      ${bulan.map(b => { const x = per[b], top = Object.entries(x.kain).sort((a, c) => c[1] - a[1]).slice(0, 3)
+        return `<tr><td>${b}</td><td style="text-align:right;font-family:var(--m);${x.opname >= 20 ? "color:var(--r);font-weight:700" : ""}">${f(x.opname)} m</td><td style="text-align:right;font-family:var(--m);${x.km >= 20 ? "color:var(--r);font-weight:700" : ""}">${f(x.km)} m</td><td style="font-size:12px">${top.map(([k, m]) => `${escH(k)} ${f(m)} m`).join(" · ")}</td></tr>` }).join("")}
+    </tbody></table></div>` : `<div style="font-size:12px;color:var(--g)">✓ Belum ada kain yang bertambah tanpa harga.</div>`}`
+}
 async function loadModalDashboard() {
+  loadKainTanpaHarga().catch(e => console.warn("kain tanpa harga:", e))
   const snap = await db.collection("config").doc("modal_data").get();
   modalData = snap.exists ? snap.data() : {};
   const items = settings.items||[];

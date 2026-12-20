@@ -119,3 +119,8 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Data lama (sebelum `settings.upahSetorMulai`, default 2026-11-11) mencatat pekerjaan di Ambil Jahitan saja dan sudah dibayar dari situ → Ambil sebelum tanggal batas tetap berupah; sesudahnya tidak.
 - `tandaiUpahAmbil(docs)` (dipanggil otomatis di `fsAll("transaksi")`) mengisi `_upah` per transaksi: Ambil lama dikurangi pcs yang dicatat lagi di Setor Jahitan (penjahit+item+ukuran, cocokkan ke Ambil terbaru s/d tanggal setor, order sama didahulukan). Semua total upah memakai `upahTx(d)`.
 - Ringkasan (Admin): kotak "Cek upah dobel" + atur tanggal batas; Owner: "Nolkan stok jahitan lama" (stok_jahitan dari Ambil sebelum batas yang belum disetor → 0, dicatat di koreksi_stok). Pengaman langkah: `cekTersedia` menolak staff bila melebihi stok tahap sebelumnya (hanya Admin bisa memaksa dengan alasan).
+
+## Hitung Stok Kain (opname) — pengaman selisih besar
+- Selisih besar = ≥ 20 m atau ≥ 10% (min 5 m) (`selisihOpnameBesar`). Staff yang hitungnya jauh di atas sistem ditanya "ada kain datang belum dicatat?" → petugas gudang diarahkan ke form Kain Masuk; staff lain mengirim dengan tanda `dugaMasukTerlewat`.
+- Admin menyetujui selisih besar wajib memilih: **Kain masuk terlewat** (form Kain Masuk terisi, harga/m wajib, opname ditandai `lewat:'kain_masuk'` + `kainMasukId`) atau **Koreksi** (alasan wajib, `koreksi_stok.tanpaHargaMeter`, `sumberKoreksi:'opname'`).
+- Dashboard Modal → kartu "Kain bertambah tanpa harga" per bulan (koreksi stok naik + Kain Masuk tanpa harga/m).
