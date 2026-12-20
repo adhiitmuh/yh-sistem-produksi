@@ -124,3 +124,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Selisih besar = ≥ 20 m atau ≥ 10% (min 5 m) (`selisihOpnameBesar`). Staff yang hitungnya jauh di atas sistem ditanya "ada kain datang belum dicatat?" → petugas gudang diarahkan ke form Kain Masuk; staff lain mengirim dengan tanda `dugaMasukTerlewat`.
 - Admin menyetujui selisih besar wajib memilih: **Kain masuk terlewat** (form Kain Masuk terisi, harga/m wajib, opname ditandai `lewat:'kain_masuk'` + `kainMasukId`) atau **Koreksi** (alasan wajib, `koreksi_stok.tanpaHargaMeter`, `sumberKoreksi:'opname'`).
 - Dashboard Modal → kartu "Kain bertambah tanpa harga" per bulan (koreksi stok naik + Kain Masuk tanpa harga/m).
+
+## Nota Kain Masuk (wajib)
+- Kain Masuk wajib `notaNo` + foto `nota` (dataURL ≤ ~700 KB, `fotoNota` maks 1400 px). Admin boleh simpan tanpa nota dengan alasan → `notaMenyusul`, ditandai di riwayat; unggah/ganti dari riwayat (`unggahNotaKM`, ganti = Admin, nota lama ke `kain_masuk_nota_lama`), jejak di `notaRiwayat`.
+- Cek nota ganda (`cekNotaGanda`): nomor sama + kain sama → ditolak (Admin boleh dengan alasan `notaGandaAlasan`); foto mirip (dHash `notaSidik`, jarak ≤ 3) + kain sama → peringatan; nomor sama kain beda → info (satu nota berisi beberapa kain). Riwayat menampilkan jumlah tanpa nota & kemungkinan ganda.

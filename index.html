@@ -447,11 +447,15 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
       <div class="fg"><label>Untuk order (Custom Order)</label><select id="km-ord" class="pilih-order"><option value="">— Pilih order Custom Order —</option></select></div>
       <div class="fg"><label>Harga per meter (opsional)</label><input type="text" inputmode="numeric" id="km-harga" placeholder="Rp 0" oninput="fmtRpIn(this)"><div style="font-size:10px;color:var(--t2);margin-top:3px">Untuk menghitung biaya kain per order</div></div>
     </div>
+    <div class="g2" style="margin-bottom:10px">
+      <div class="fg"><label>🧾 No. nota / faktur <span style="color:var(--r)">*wajib</span></label><input type="text" id="km-nota-no" placeholder="cth: INV-0123 / no. di nota supplier"></div>
+      <div class="fg"><label>🧾 Foto nota <span style="color:var(--r)">*wajib</span></label><input type="file" id="km-nota" accept="image/*" onchange="_kmNotaTempel=null;kmInfoNota()"><button type="button" class="btsm" style="margin-top:6px" onclick="kmTempelNota()">📋 Tempel foto nota</button><div id="km-nota-info" style="font-size:11px;color:var(--t2);margin-top:4px">Foto nota supplier sebagai bukti kain masuk. Satu nota boleh dipakai untuk beberapa kain berbeda.</div></div>
+    </div>
     <div class="fg" style="margin-bottom:10px"><label>Keterangan</label><input type="text" id="km-ket" placeholder="Opsional..."></div>
     <div class="fg" style="margin-bottom:10px"><label>📷 Foto kain yang datang (opsional)</label><input type="file" id="km-foto" accept="image/*" onchange="_kmFotoTempel=null;kmInfoFoto()"><button type="button" class="btsm" style="margin-top:6px" onclick="kmTempelFoto()">📋 Tempel foto</button><div id="km-foto-info" style="font-size:11px;color:var(--t2);margin-top:4px">Foto dari kain aslinya paling akurat untuk katalog.</div></div>
     <button class="btn btg" onclick="submitKainMasuk()">✓ Simpan Kain Masuk</button>
   </div>
-  <div class="tw"><div class="th2"><span class="tt">Riwayat Kain Masuk</span><span class="bdg" id="km-cnt">0</span></div><div id="km-hist"></div></div>
+  <div class="tw"><div class="th2"><span class="tt">Riwayat Kain Masuk</span><span class="bdg" id="km-cnt">0</span></div><div id="km-nota-ringkas" style="font-size:12px;margin:0 0 8px"></div><div id="km-hist"></div></div>
 </div>
 
 <!-- PENGAMBILAN KAIN -->
@@ -4541,6 +4545,47 @@ async function loadProgress() {
   }).join("");
 }
 
+// ── NOTA KAIN MASUK: wajib (bukti), nomor + foto, cek nota ganda, riwayat ─────────────
+let _kmNotaTempel = null
+async function kmTempelNota() {
+  try { for (const it of await navigator.clipboard.read()) { const t = it.types.find(x => x.startsWith("image/")); if (t) { _kmNotaTempel = new File([await it.getType(t)], "nota.png", { type: t }); document.getElementById("km-nota").value = ""; kmInfoNota(); return } } toast("Tidak ada gambar di clipboard", "w") }
+  catch (e) { toast("Tidak bisa menempel — pilih file foto saja", "w") }
+}
+function kmInfoNota() {
+  const f = _kmNotaTempel || document.getElementById("km-nota")?.files[0], el = document.getElementById("km-nota-info"); if (!el) return
+  el.innerHTML = f ? `✅ Foto nota siap: ${escH(f.name || "nota")}` : "Foto nota supplier sebagai bukti kain masuk. Satu nota boleh dipakai untuk beberapa kain berbeda."
+}
+// Foto nota disimpan lebih besar dari foto biasa supaya angka di nota tetap terbaca
+function fotoNota(file) {
+  return new Promise((res, rej) => { const r = new FileReader(); r.onerror = rej; r.onload = e => { const img = new Image(); img.onerror = rej; img.onload = () => {
+    let MAX = 1400, q = 0.72, url
+    for (let n = 0; n < 4; n++) { const sc = Math.min(1, MAX / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * sc); c.height = Math.round(img.height * sc)
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); url = c.toDataURL("image/jpeg", q); if (url.length < 700000) break; MAX = Math.round(MAX * 0.8); q -= 0.08 }
+    res(url) }; img.src = e.target.result }; r.readAsDataURL(file) })
+}
+// Sidik foto (dHash 64-bit): foto nota yang sama / hampir sama → jarak kecil
+function sidikFoto(dataUrl) {
+  return new Promise(res => { const img = new Image(); img.onload = () => { const c = document.createElement("canvas"); c.width = 9; c.height = 8; const x = c.getContext("2d"); x.drawImage(img, 0, 0, 9, 8)
+    const d = x.getImageData(0, 0, 9, 8).data, g = i => d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114; let bits = ""
+    for (let y = 0; y < 8; y++) for (let k = 0; k < 8; k++) bits += g(y * 9 + k) > g(y * 9 + k + 1) ? "1" : "0"
+    let hex = ""; for (let i = 0; i < 64; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16); res(hex) }; img.onerror = () => res(""); img.src = dataUrl })
+}
+const jarakSidik = (a, b) => { if (!a || !b || a.length !== b.length) return 99; let n = 0; for (let i = 0; i < a.length; i++) { let v = parseInt(a[i], 16) ^ parseInt(b[i], 16); while (v) { n += v & 1; v >>= 1 } } return n }
+const normNota = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "")
+// Cari nota ganda: nomor sama / foto mirip. Kain sama = ganda (ditolak); kain beda = satu nota berisi beberapa kain (info)
+function cekNotaGanda(semua, { kain, notaNo, notaSidik, kecualiId }) {
+  const no = normNota(notaNo), ganda = [], mirip = [], sama = []
+  semua.filter(d => d._id !== kecualiId && (d.nota || d.notaNo)).forEach(d => {
+    const cocokNo = no && normNota(d.notaNo) === no, cocokFoto = notaSidik && d.notaSidik && jarakSidik(notaSidik, d.notaSidik) <= 3
+    if (!cocokNo && !cocokFoto) return
+    const info = { d, karena: cocokNo && cocokFoto ? "nomor & foto nota sama" : cocokNo ? "nomor nota sama" : "foto nota sangat mirip" }
+    // Nomor sama + kain sama = ganda (ditolak). Foto mirip saja = peringatan (nota supplier sering berformat sama).
+    ;(d.kain !== kain ? sama : cocokNo ? ganda : mirip).push(info)
+  })
+  return { ganda, mirip, sama }
+}
+const teksGanda = l => l.map(x => `• ${fmtTgl(x.d.tanggal)} · ${x.d.kain} ${x.d.meter} m${x.d.notaNo ? " · nota " + x.d.notaNo : ""} (${x.karena})`).join("\n")
+
 // ── KAIN MASUK ────────────────────────────────────────────────────────────────
 async function submitKainMasuk() {
   if (!bolehGudang("kainMasuk")) return toast("Kain masuk hanya dicatat Admin / petugas yang diberi izin", "w");
@@ -4557,10 +4602,31 @@ async function submitKainMasuk() {
   const kmOrd = document.getElementById("km-ord").value, hargaMeter = parseRpIn(document.getElementById("km-harga").value);
   const dariOp = _opLewatKM && _opLewatKM.kain === kain ? _opLewatKM : null
   if (dariOp && !(hargaMeter > 0)) { document.getElementById("km-harga").focus(); return toast("Harga per meter wajib diisi untuk kain masuk yang terlewat — supaya modal kain benar", "w") }
+  // Nota wajib (nomor + foto). Admin boleh "nota menyusul" dengan alasan — ditandai di riwayat sampai notanya diunggah.
+  const notaNo = document.getElementById("km-nota-no").value.trim(), fNota = _kmNotaTempel || document.getElementById("km-nota").files[0]
+  let notaMenyusul = ""
+  if (!notaNo || !fNota) {
+    if (role !== "admin") { document.getElementById(notaNo ? "km-nota" : "km-nota-no").focus(); return toast("No. nota dan foto nota wajib diisi sebagai bukti kain masuk", "w") }
+    notaMenyusul = (prompt("No. nota / foto nota belum diisi.\n\nAdmin tetap bisa menyimpan dengan tanda \"nota menyusul\". Tulis alasannya (kosongkan untuk batal):") || "").trim()
+    if (!notaMenyusul) return
+  }
+  let nota = "", notaSidik = ""
+  if (fNota) { try { nota = await fotoNota(fNota); notaSidik = await sidikFoto(nota) } catch (e) { return toast("Foto nota tidak bisa dibaca — coba foto ulang", "w") } }
+  const semuaKM = await fsAll("kain_masuk"), cg = cekNotaGanda(semuaKM, { kain, notaNo, notaSidik })
+  let notaGandaAlasan = ""
+  if (cg.ganda.length) {
+    const msg = `Nota ini sepertinya SUDAH dicatat untuk ${kain}:\n${teksGanda(cg.ganda)}\n\nSatu nota tidak boleh dicatat dua kali untuk kain yang sama.`
+    if (role !== "admin") return showAlert("🧾 Nota ganda", msg + "\n\nPeriksa riwayat Kain Masuk. Kalau memang benar berbeda, minta Admin yang menyimpan.")
+    notaGandaAlasan = (prompt(msg + "\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya (kosongkan untuk batal):") || "").trim()
+    if (!notaGandaAlasan) return
+  } else if (cg.mirip.length && !await confirm2(`⚠️ Foto nota ini sangat mirip dengan nota yang sudah dicatat untuk ${escH(kain)}:<br>${cg.mirip.map(x => `• ${fmtTgl(x.d.tanggal)} · ${x.d.meter} m${x.d.notaNo ? " · nota " + escH(x.d.notaNo) : ""}`).join("<br>")}<br><br>Pastikan ini nota yang BERBEDA. Lanjut simpan?`)) { return
+  } else if (cg.sama.length && !await confirm2(`Nota ini juga dipakai untuk kain lain (satu nota berisi beberapa kain):<br>${cg.sama.map(x => `• ${escH(x.d.kain)} ${x.d.meter} m (${fmtTgl(x.d.tanggal)})`).join("<br>")}<br><br>Lanjut simpan ${escH(kain)}?`)) return
   if(!await confirm2(`Simpan masuk ${meter}m ${kain}${namaOrder(kmOrd)==="STOK"?" untuk stok umum":" untuk order "+namaOrder(kmOrd)}?`)) return;
   const fFoto = _kmFotoTempel || document.getElementById("km-foto").files[0]
   let foto = ""; if (fFoto) { try { [foto] = await uploadFotos([fFoto]) } catch (e) { toast("Foto gagal diproses — data tetap disimpan tanpa foto", "w") } }
-  const kmId = await fsAdd("kain_masuk",{tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{}),...(dariOp?{dariOpname:dariOp.id}:{})});
+  const notaRiwayat = nota ? [{ aksi: "unggah", oleh: unama || uname || "", at: new Date().toISOString() }] : []
+  const kmId = await fsAdd("kain_masuk",{tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{}),...(dariOp?{dariOpname:dariOp.id}:{}),
+    notaNo, ...(nota ? { nota, notaSidik } : {}), notaRiwayat, ...(notaMenyusul ? { notaMenyusul } : {}), ...(notaGandaAlasan ? { notaGandaAlasan } : {}) });
   if (dariOp) { try { await db.collection("opname_kain").doc(dariOp.id).update({ status: "disetujui", lewat: "kain_masuk", kainMasukId: kmId, kainMasukMeter: meter, diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() }) } catch (e) { console.warn("opname:", e) } batalKainMasukDariOpname(); loadOpname() }
   const wF = warnaKain(kain)
   if (foto && wF && !wF.v.adaFoto) { try { const sebelum = { ...wF.v }
@@ -4572,18 +4638,47 @@ async function submitKainMasuk() {
   await db.collection("config").doc("stok_kain").set(kStok);
   toast("Kain masuk disimpan!");
   kirimProgresOrder(kmOrd);
-  ["km-tgl","km-kain","km-meter","km-supplier","km-ket","km-ord","km-harga","km-foto"].forEach(id=>document.getElementById(id).value=""); _kmFotoTempel = null;
+  ["km-tgl","km-kain","km-meter","km-supplier","km-ket","km-ord","km-harga","km-foto","km-nota","km-nota-no"].forEach(id=>document.getElementById(id).value=""); _kmFotoTempel = null; _kmNotaTempel = null; kmInfoNota();
   kmTampilPilihan(); document.querySelector('#km-admin-lama .kt-chip')?.remove();
   await loadKainMasukHist();
 }
+// Unggah / ganti nota dari riwayat (petugas gudang & Admin). Nota lama disimpan di kain_masuk_nota_lama.
+async function unggahNotaKM(id) {
+  if (!bolehGudang("kainMasuk")) return toast("Hanya Admin / petugas gudang", "w")
+  const d = await fsGet("kain_masuk", id); if (!d) return
+  if (d.nota && role !== "admin") return toast("Nota sudah ada — penggantian hanya oleh Admin", "w")
+  const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return
+    const notaNo = (prompt("No. nota / faktur:", d.notaNo || "") || "").trim(); if (!notaNo) return toast("No. nota wajib diisi", "w")
+    let nota, notaSidik; try { nota = await fotoNota(f); notaSidik = await sidikFoto(nota) } catch (e) { return toast("Foto nota tidak bisa dibaca", "w") }
+    const cg = cekNotaGanda(await fsAll("kain_masuk"), { kain: d.kain, notaNo, notaSidik, kecualiId: id })
+    if (cg.ganda.length) { const msg = `Nota ini sepertinya sudah dicatat untuk ${d.kain}:\n${teksGanda(cg.ganda)}`
+      if (role !== "admin") return showAlert("🧾 Nota ganda", msg)
+      if (!(prompt(msg + "\n\nTetap simpan? Tulis alasannya:") || "").trim()) return }
+    if (d.nota) await fsAdd("kain_masuk_nota_lama", { kainMasukId: id, nota: d.nota, notaNo: d.notaNo || "", diganti: hariIniISO() })
+    const riw = [...(d.notaRiwayat || []), { aksi: d.nota ? "ganti" : "unggah", oleh: unama || uname || "", at: new Date().toISOString(), ...(d.notaNo && d.notaNo !== notaNo ? { noLama: d.notaNo } : {}) }]
+    await db.collection("kain_masuk").doc(id).update({ nota, notaSidik, notaNo, notaRiwayat: riw, notaMenyusul: firebase.firestore.FieldValue.delete() })
+    toast("🧾 Nota tersimpan"); loadKainMasukHist() }
+  inp.click()
+}
+function lihatNota(id) { const d = (window._kmHist || []).find(x => x._id === id); if (d?.nota) openLb([d.nota], 0) }
 async function loadKainMasukHist() {
   await muatKatalog().catch(() => {})
   const docs = await fsAll("kain_masuk");
+  window._kmHist = docs
+  // Tandai nota ganda di riwayat (nomor sama / foto mirip untuk kain yang sama)
+  const gandaId = new Set()
+  docs.forEach(d => { if (d.nota || d.notaNo) { const c = cekNotaGanda(docs, { kain: d.kain, notaNo: d.notaNo, notaSidik: d.notaSidik, kecualiId: d._id }); [...c.ganda, ...c.mirip].forEach(x => { gandaId.add(d._id); gandaId.add(x.d._id) }) } })
+  const tanpaNota = docs.filter(d => !d.nota).length, ringkas = document.getElementById("km-nota-ringkas")
+  if (ringkas) ringkas.innerHTML = (tanpaNota || gandaId.size) ? `${tanpaNota ? `<span style="color:var(--r);font-weight:700">⚠️ ${tanpaNota} tanpa nota</span>` : ""}${tanpaNota && gandaId.size ? " · " : ""}${gandaId.size ? `<span style="color:#f59e0b;font-weight:700">🔁 ${gandaId.size} kemungkinan nota ganda</span>` : ""}` : `<span style="color:var(--g)">✓ Semua kain masuk punya nota</span>`
   renderHistList("km-hist","km-cnt",docs,d=>`
     <div class="card">
       <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${(w => w ? kotakWarna(w.v.hex, 13) : "")(warnaKain(d.kain))}<b>${escH(d.kain)}</b>${(w => w && w.v.ket ? ` <span style="color:var(--r);font-size:11px;font-weight:700">${escH(w.v.ket)}</span>` : "")(warnaKain(d.kain))} — ${d.meter}m${d.supplier?" dari "+d.supplier:""}</div>
       <div style="font-size:11px;color:var(--t2);margin-top:3px">${d.order?(d.order==="STOK"?"📦 Stok umum":"Untuk order <b>"+escH(d.order)+"</b>"):"Order belum dicatat"}${d.hargaMeter?" · Rp "+fmt(d.hargaMeter)+"/m = <b>Rp "+fmt(d.totalHarga||0)+"</b>":""}</div>
       ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      <div style="font-size:12px;margin-top:5px">${d.nota ? `🧾 <a href="javascript:void(0)" onclick="lihatNota('${d._id}')" style="color:var(--bl);font-weight:700">Nota ${escH(d.notaNo || "")}</a>` : `<span style="color:var(--r);font-weight:700">⚠️ Belum ada nota${d.notaMenyusul ? " (menyusul: " + escH(d.notaMenyusul) + ")" : ""}</span>`}${gandaId.has(d._id) ? ` <span style="color:#f59e0b;font-weight:700">· 🔁 kemungkinan nota ganda</span>` : ""}${d.notaGandaAlasan ? ` <span style="color:var(--t2)">· disimpan Admin: ${escH(d.notaGandaAlasan)}</span>` : ""}
+        ${(d.notaRiwayat || []).length ? `<span style="color:var(--t2)"> · ${d.notaRiwayat.map(r => `${r.aksi === "ganti" ? "diganti" : "diunggah"} ${escH(r.oleh || "")} ${String(r.at || "").slice(0, 10)}`).join(", ")}</span>` : ""}
+        ${bolehGudang("kainMasuk") && (!d.nota || role === "admin") ? ` <button class="btsm" style="padding:2px 8px;font-size:11px" onclick="unggahNotaKM('${d._id}')">${d.nota ? "Ganti nota" : "🧾 Unggah nota"}</button>` : ""}</div>
       ${d.foto?`<img src="${d.foto}" alt="foto kain" style="margin-top:6px;width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--b);cursor:pointer" onclick="const w=window.open();w.document.write('<img src=\''+this.src+'\' style=\'max-width:100%\'>')">`:""}
       <div style="margin-top:6px">${mkDelBtn("kain_masuk",d._id)}</div>
     </div>`);
