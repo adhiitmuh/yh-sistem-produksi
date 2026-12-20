@@ -128,3 +128,12 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 ## Nota Kain Masuk (wajib)
 - Kain Masuk wajib `notaNo` + foto `nota` (dataURL ≤ ~700 KB, `fotoNota` maks 1400 px). Admin boleh simpan tanpa nota dengan alasan → `notaMenyusul`, ditandai di riwayat; unggah/ganti dari riwayat (`unggahNotaKM`, ganti = Admin, nota lama ke `kain_masuk_nota_lama`), jejak di `notaRiwayat`.
 - Cek nota ganda (`cekNotaGanda`): nomor sama + kain sama → ditolak (Admin boleh dengan alasan `notaGandaAlasan`); foto mirip (dHash `notaSidik`, jarak ≤ 3) + kain sama → peringatan; nomor sama kain beda → info (satu nota berisi beberapa kain). Riwayat menampilkan jumlah tanpa nota & kemungkinan ganda.
+
+## Hapus data = stok dibalik (`hapusDenganBalik`, `rencanaBalik`) — sejak Des 2026
+- Semua tombol hapus (delTx, delTxFromRing, delRecord) lewat `hapusDenganBalik`: alasan wajib → `hapus_log.alasan` + `stokDibalik` (ringkasan).
+- Gunting: guntingan operator −, kain kembali ke pegangan operator (`stok_ambil_kain`), sisa kain ditarik dari stok kain. Ditolak bila guntingan sudah diambil penjahit.
+- Ambil jahitan: bahan penjahit −, guntingan kembali ke operator asal (`transaksi.dariOperator`, dicatat sejak Des 2026; data lama → operator terakhir yang menyetor item itu). Ditolak bila sudah disetor.
+- Setor jahitan (qcWajib): antrean QC −, bahan kembali ke penjahit. Ditolak bila sudah di-QC; setoran lama tanpa QC tidak bisa dibalik otomatis.
+- Pengambilan kain: pegangan operator −, meter kembali ke stok kain. Ditolak bila sudah disetor guntingan. Kain masuk: stok kain − (min 0, peringatan).
+- Staff hanya boleh hapus transaksi input sendiri di hari yang sama; lainnya Admin. QC/Stok Keluar/Alih Tugas/kasbon dll: alasan wajib, stok belum dibalik otomatis (Admin).
+- "Asal angka stok" melewati hapus_log yang `stokDibalik` (efeknya sudah dibalik).
