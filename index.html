@@ -1494,6 +1494,8 @@ async function doLogin() {
 }
 
 async function doLogout() {
+  // Akhiri juga sesi data YH (token khusus) — penting di tablet bengkel yang dipakai bergantian
+  try { await firebase.auth().signOut() } catch (e) {}
   await auth.signOut();
   toast("Logout berhasil");
 }
@@ -1595,6 +1597,7 @@ function fillSelects() {
 }
 
 async function saveNama() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   settings.nama_konveksi = document.getElementById("s-nama").value.trim() || "YHK";
   settings.waAdmin = (document.getElementById("s-wa-admin")?.value || "").trim();
   await saveSettings();
@@ -1602,6 +1605,7 @@ async function saveNama() {
   toast("✓ Disimpan!");
 }
 async function addPjt() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   const n = document.getElementById("s-newpjt").value.trim();
   if (!n) return;
   if (settings.penjahit.includes(n)) return toast("⚠ Sudah ada!");
@@ -1611,6 +1615,7 @@ async function addPjt() {
   document.getElementById("s-newpjt").value = "";
 }
 async function delPjt(i) {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   if (!confirm("Hapus penjahit ini?")) return;
   settings.penjahit.splice(i, 1);
   await saveSettings();
@@ -1621,6 +1626,7 @@ function renderOpTags() {
   el.innerHTML = (settings.operator||[]).map((p,i) => `<div class="tg">${p}<span class="tgd" onclick="delOp(${i})">&#215;</span></div>`).join("");
 }
 async function addOp() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   const n = document.getElementById("s-newop").value.trim();
   if (!n) return;
   if (!settings.operator) settings.operator = [];
@@ -1631,6 +1637,7 @@ async function addOp() {
   document.getElementById("s-newop").value = "";
 }
 async function delOp(i) {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   if (!confirm("Hapus operator ini?")) return;
   settings.operator.splice(i, 1);
   await saveSettings();
@@ -1643,6 +1650,7 @@ async function renderKainTags() {
   el.innerHTML = (settings.kain||[]).map(k => `<div class="tg">${escH(k.nama)}<span class="tgd" onclick="delKainMaster('${escH(k.nama)}')">×</span></div>`).join("");
 }
 async function addKainMaster() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   const n = document.getElementById("s-newkain").value.trim();
   if (!n) return;
   if ((settings.kain||[]).find(k => k.nama.toLowerCase() === n.toLowerCase())) return toast("⚠ Sudah ada!");
@@ -3475,6 +3483,7 @@ function renderGudangTags() {
       <span class="tgd" style="cursor:pointer;color:var(--r);margin-left:auto" onclick="delGudang(${i})" title="Hapus">&#215;</span></div>`).join("") || '<span style="font-size:12px;color:var(--t2)">Belum ada — hanya Admin.</span>';
 }
 async function ubahIzinGudang(i, bagian, on) {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   const g = settings.gudang[i]; if (!g) return;
   g.izin = g.izin || { kainMasuk: true, ambilKain: true, bahan: true };
   g.izin[bagian] = on; await saveSettings(); terapkanGudang(); toast(g.nama + ": " + IZIN_GUDANG[bagian] + (on ? " diizinkan" : " dicabut"));
@@ -3488,6 +3497,7 @@ async function isiPilihanGudang() {
   } catch (e) { sel.innerHTML = '<option value="">Daftar user hanya bisa dibuka Owner</option>'; }
 }
 async function addGudang() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   const sel = document.getElementById("s-gudang"); if (!sel.value) return;
   settings.gudang = settings.gudang || [];
   if (settings.gudang.some(g => g.uid === sel.value)) return toast("Sudah ada", "w");
@@ -3498,6 +3508,7 @@ async function addGudang() {
   await saveSettings(); renderGudangTags(); terapkanGudang(); toast("Petugas gudang ditambahkan");
 }
 async function delGudang(i) {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   settings.gudang.splice(i, 1); await saveSettings(); renderGudangTags(); terapkanGudang();
 }
 
@@ -5229,6 +5240,7 @@ function recalcMdet() {
     <div class="rcrow"><span>Margin %</span><span style="color:${mp>=20?"var(--g)":mp>=10?"var(--a)":"var(--r)"};font-weight:700">${mp}%</span></div>`;
 }
 async function saveMdetail() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   if(!mdetItem) return;
   const bl = {};
   BAHAN_LAIN.forEach(f=>{ bl[f]=+document.getElementById("mbl-"+f)?.value||0; });
@@ -5243,6 +5255,7 @@ async function saveMdetail() {
   closeMdetail(); loadModalDashboard(); toast("Data modal disimpan!");
 }
 async function saveModalData() {
+  if (role !== "admin") return toast("Hanya Admin", "w");
   await db.collection("config").doc("modal_data").set(modalData);
   toast("Semua perubahan disimpan!");
 }

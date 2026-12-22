@@ -134,8 +134,29 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Gunting: guntingan operator −, kain kembali ke pegangan operator (`stok_ambil_kain`), sisa kain ditarik dari stok kain. Ditolak bila guntingan sudah diambil penjahit.
 - Ambil jahitan: bahan penjahit −, guntingan kembali ke operator asal (`transaksi.dariOperator`, dicatat sejak Des 2026; data lama → operator terakhir yang menyetor item itu). Ditolak bila sudah disetor.
 - Setor jahitan (qcWajib): antrean QC −, bahan kembali ke penjahit. Ditolak bila sudah di-QC; setoran lama tanpa QC tidak bisa dibalik otomatis.
-- Pengambilan kain: pegangan operator −, meter kembali ke stok kain. Ditolak bila sudah disetor guntingan. Kain masuk: stok kain − (min 0, peringatan).
+- Pengambilan kain: pegangan operator −, meter kembali ke stok kain. Ditolak bila sudah disetor guntingan. Kain masuk: stok kain − (boleh minus + peringatan; tidak di-clamp ke 0).
 - QC (disetujui): stok jadi −ok, antrean QC +ok+reject, reject "perbaiki" ditarik dari penjahit; ditolak bila barang jadi sudah keluar / reject sudah disetor ulang. QC menunggu/ditolak: tanpa efek stok. Stok Keluar: stok jadi kembali. Alih Tugas: bahan kembali ke penjahit asal (ditolak bila sudah disetor).
 - Staff hanya boleh hapus transaksi input sendiri di hari yang sama; lainnya Admin. Kasbon/pembayaran: tanpa efek stok. Semua penghapusan baru punya `stokDibalik` (atau "tanpa efek stok").
 - Riwayat → "Penghapusan lama perlu dicek" (Admin, `loadHapusLama`/`putusHapusLama`): hapus_log tanpa `stokDibalik`/`dicek` → ↩️ Pulihkan (doc dibuat lagi dengan id lama, stok tidak diubah, `dicek:'dipulihkan'`), 🔄 Balik stok (`rencanaBalik`, `dicek:'dibalik'`), ✓ Sudah beres (`dicek:'beres'`).
 - "Asal angka stok" melewati hapus_log yang `stokDibalik` (efeknya sudah dibalik).
+
+- Penghapusan = SATU batch (`simpanAtomik`): stok dibalik + `hapus_log` + doc dihapus; gagal → tidak ada yang berubah. `rencanaBalik` hanya menghitung (`stok:[{doc,pemegang,delta}]`, `ringkas`), tidak menulis. Stok Keluar `co_…`/`sumber:'custom-order'` tidak bisa dihapus dari YH (batalkan dari Custom Order). Staff tidak bisa hapus data lama tanpa `createdBy`/`createdAt`.
+
+## Stok atomik (sejak 22 Des 2026) — WAJIB untuk semua perubahan stok
+- Jangan pernah baca-lalu-`set` seluruh dokumen `config/stok*` (menimpa simpanan orang lain & potongan dari Worker Custom Order). Pakai `simpanAtomik({ tambah, ubah, hapus, stok })`: catatan + `FieldValue.increment` per kunci dalam satu batch. Helper: `deltaItems(items, ±1)`, `isiDelta`.
+- Koreksi/opname: set satu kunci saja dengan merge (bukan seluruh doc). Opname = stok sekarang + (hitung − `o.sistem` saat dihitung), bukan set absolut.
+- QC: `stokQC(d)` = efek stok QC (antrean −ok−reject, jadi +ok, reject perbaiki → penjahit). `cekKuotaQC`: lolos+reject ≤ masuk dan ≤ antrean `stok_setor` dikurangi QC lain yang menunggu (staff ditolak, Admin dengan alasan `lebihAntrean`). `putusQC` = transaksi (status harus 'menunggu') → tidak bisa disetujui dua kali. Baris QC manual hanya Admin.
+- Stok Keluar: nama/ukuran harus ada di `config/stok` (dicocokkan tanpa beda huruf/spasi), `cekTersedia`, tujuan wajib.
+
+## Uang (sejak 22 Des 2026)
+- SATU rumus saldo: `hitungSaldo(tx, kb, by, pt)` → saldo = upah − potongan_upah − pembayaran sah (TF + potong kasbon) − kasbon aktif. Kasbon/pembayaran `pending`/`ditolak` tidak dihitung. Dipakai Ringkasan, Progres, Pembayaran, Cek dobel — jangan buat rumus lain.
+- Kasbon staff → `status:'pending'`, Admin `putusKasbon` (verified/ditolak + alasan). Pembayaran ditolak tidak dihapus: `status:'ditolak'`, `alasanTolak`. Bayar: cek dobel (penjahit+jumlah ±3 hari) & potong kasbon ≤ kasbon aktif.
+- Upah staff selalu dari Daftar Item & Upah (`upahResmi`), angka di layar diabaikan. Isi upah massal hanya mengisi yang Rp 0, dengan `riwayatEdit`.
+- Ambil Jahitan berupah hanya bila tanggal DAN tanggal input (`createdAt`) sebelum `upahSetorMulai`.
+- Ubah tanggal transaksi: hanya Admin, alasan wajib, `riwayatEdit` (arrayUnion). Staff hanya keterangan.
+- `jagaSimpan` membungkus semua fungsi simpan: tanggal wajar (`salahTanggal`: tahun 20xx, tidak > besok, staff ≥ hari ini −7) dan tidak bisa diproses dobel. Fungsi simpan baru → daftarkan di `pasangPenjagaSimpan`.
+
+## Keamanan tampilan
+- Semua teks dari input staff yang masuk HTML (innerHTML, `confirm2`, `showConfirm`) wajib `escH(...)`. `toast`/`showAlert` memakai textContent (tanpa escH). Foto di `fotoThumb` hanya `data:image/` atau `https://`.
+- Fungsi khusus Admin mengecek `role` sendiri (jangan hanya disembunyikan di menu). Logout juga `firebase.auth().signOut()` (sesi data YH).
+- Rules Firestore YH masih TERBUKA sampai `YH_SERVICE_ACCOUNT_KEY` ada di Worker; rencana kunci: tulis stok/approval lewat Worker, rules per koleksi (lihat audit 22 Des 2026).
