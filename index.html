@@ -930,7 +930,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
   <div class="card" id="backfill-card" style="display:none">
     <div class="ct">🔧 Backfill Upah Gunting</div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:12px">Hitung ulang total upah semua setoran guntingan lama menggunakan <b>upah_gunting terbaru</b> di daftar item. Jalankan setelah mengisi upah_gunting untuk item yang sebelumnya 0.</div>
-    <button onclick="backfillGuntingUpah()" style="padding:9px 20px;background:var(--gold,#eab308);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">🔧 Jalankan Backfill Upah Gunting</button>
+    <button onclick="backfillGuntingUpah()" style="padding:9px 20px;background:var(--gold,#eab308);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">🔧 Isi Upah Gunting yang Rp 0</button>
   </div>
   <div class="card"><div class="ct">🏭 Informasi Konveksi</div>
     <div class="fg" style="margin-bottom:10px"><label>Nama Konveksi</label><input type="text" id="s-nama"></div>
@@ -1278,6 +1278,39 @@ async function fsAdd(col, data) {
   });
   return ref.id;
 }
+// ── PENJAGA SIMPAN ─────────────────────────────────────────────────────────────
+// Tanggal harus wajar (tahun 20xx, tidak di masa depan; staff maks. 7 hari ke belakang) dan tombol simpan
+// tidak bisa diproses dua kali bersamaan (klik dobel / koneksi lambat).
+const tglGeser = (t, n) => { const x = new Date(t + "T00:00:00"); x.setDate(x.getDate() + n); return x.getFullYear() + "-" + String(x.getMonth() + 1).padStart(2, "0") + "-" + String(x.getDate()).padStart(2, "0") }
+function salahTanggal(t) {
+  if (!/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(String(t || ""))) return "Tanggal tidak valid — periksa tahunnya (contoh 2026)."
+  const hari = hariIniISO()
+  if (t > tglGeser(hari, 1)) return "Tanggal tidak boleh di masa depan."
+  if (role !== "admin" && t < tglGeser(hari, -7)) return "Tanggal lebih dari 7 hari yang lalu. Input mundur hanya bisa oleh Admin (minta Admin yang mencatat)."
+  return ""
+}
+const _sedangSimpan = {}
+function jagaSimpan(nama, idTgl) {
+  const asli = window[nama]; if (typeof asli !== "function" || asli._dijaga) return
+  const baru = async function (...a) {
+    if (_sedangSimpan[nama]) return toast("⏳ Masih menyimpan… tunggu sebentar", "w")
+    const el = idTgl && document.getElementById(idTgl)
+    if (el && el.value) { const salah = salahTanggal(el.value); if (salah) return showAlert("Tanggal tidak bisa dipakai", salah) }
+    _sedangSimpan[nama] = true
+    try { return await asli.apply(this, a) } finally { _sedangSimpan[nama] = false }
+  }
+  baru._dijaga = true; window[nama] = baru
+}
+function pasangPenjagaSimpan() {
+  [["submitJahit","j-tgl"],["submitGunting","g-tgl"],["submitAmbil","a-tgl"],["submitQC","qc-tgl"],["submitKeluar","ke-tgl"],["submitKasbon","kb-tgl"],["submitBayar","by-tgl"],
+   ["submitAlihTugas","at-tgl"],["submitKainMasuk","km-tgl"],["submitKainAmbil","ka-tgl"],["submitBahanMasuk","bm-tgl"],["submitBahanKeluar","bk-tgl"],["saveEtx",""],["kirimOpname",""],
+   ["putusQC",""],["verifikasiBayar",""],["tolakBayar",""],["putusKasbon",""],["putusOpname",""],["simpanQCRetur",""]].forEach(([n, t]) => jagaSimpan(n, t))
+  // Batas pilihan tanggal di kalender (staff: 7 hari terakhir)
+  const atur = () => { const h = hariIniISO(); document.querySelectorAll('input[type="date"]').forEach(i => { if (/^(j|g|a|qc|ke|kb|by|at|km|ka|bm|bk|etx)-tgl$/.test(i.id)) { i.max = tglGeser(h, 1); i.min = role === "admin" ? "2024-01-01" : tglGeser(h, -7) } }) }
+  atur(); document.addEventListener("focusin", e => { if (e.target?.type === "date") atur() })
+}
+document.addEventListener("DOMContentLoaded", pasangPenjagaSimpan)
+
 // ── STOK ATOMIK ────────────────────────────────────────────────────────────────
 // Perubahan stok memakai increment (tidak membaca-lalu-menimpa seluruh dokumen), dan catatan transaksi +
 // semua perubahan stoknya disimpan dalam SATU batch: berhasil semua atau gagal semua. Dua orang menyimpan
@@ -1346,7 +1379,7 @@ function tandaiUpahAmbil(docs) {
   const antre = {};
   const urut = (a, b) => (a.tanggal || "").localeCompare(b.tanggal || "") || ((a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
   docs.filter(d => d.type === "ambil").sort(urut).forEach(d => {
-    const baru = (d.tanggal || "") >= upahSetorMulai();
+    const baru = (d.tanggal || "") >= upahSetorMulai() || (tglBuat(d) || "") >= upahSetorMulai();
     const total = baru ? 0 : (+d.totalUpah || +d.perkiraanUpah || 0), it = pecah(d), pcsTot = it.reduce((t, x) => t + x.pcs, 0);
     d._ambilBaru = baru; d._upahAsli = total; d._antre = []; d._upahDobel = 0; d._pasangan = [];
     it.forEach(x => { const rate = baru ? 0 : (x.upah || (pcsTot ? total / pcsTot : 0)); const k = norm(d.orang) + "|" + norm(x.nama) + "|" + norm(x.uk);
@@ -1793,7 +1826,7 @@ function buildUK(bid, type, fn) {
 }
 function getUKVals(block) {
   const res = [];
-  block.querySelectorAll(".ukin").forEach(inp => { const q = +inp.value||0; if(q>0) res.push({ukuran:inp.dataset.ukuran, qty:q}); });
+  block.querySelectorAll(".ukin").forEach(inp => { const q = Math.min(10000, Math.floor(+inp.value||0)); if(q>0) res.push({ukuran:String(inp.dataset.ukuran||"").trim(), qty:q}); });
   return res;
 }
 function totUK(block) { let t=0; block.querySelectorAll(".ukin").forEach(inp=>t+=+inp.value||0); return t; }
@@ -1914,10 +1947,17 @@ function calcK() {
   document.getElementById("ke-tot").textContent=t;
 }
 
+// Upah per pcs: staff selalu memakai tarif di Daftar Item & Upah (angka di layar bisa diubah lewat browser);
+// item yang belum punya tarif → 0 dan muncul di "Upah belum diatur" untuk diisi Admin.
+function upahResmi(nama, field, diLayar) {
+  if (role === "admin") return diLayar
+  const im = cariItemUpah(nama).im
+  return im ? (+im[field] || 0) : 0
+}
 function colJ() {
   const it=[];
   document.querySelectorAll("#j-blocks .iblock").forEach(b=>{
-    const n=b.querySelector(".ibn")?.value?.trim(),u=parseRpIn(b.querySelector(".ibu")?.value),uk=getUKVals(b);
+    const n=b.querySelector(".ibn")?.value?.trim(),u=upahResmi(n,"upah",parseRpIn(b.querySelector(".ibu")?.value)),uk=getUKVals(b);
     if(n&&uk.length) uk.forEach(x=>it.push({nama:n,ukuran:x.ukuran,pcs:x.qty,upah:u,subtotal:x.qty*u}));
   });
   return it;
@@ -1925,7 +1965,7 @@ function colJ() {
 function colG() {
   const it=[];
   document.querySelectorAll("#g-blocks .iblock").forEach(b=>{
-    const n=b.querySelector(".ibn")?.value?.trim(),l=+b.querySelector(".ibl")?.value||0,u=parseRpIn(b.querySelector(".ibu")?.value),uk=getUKVals(b);
+    const n=b.querySelector(".ibn")?.value?.trim(),l=+b.querySelector(".ibl")?.value||0,u=upahResmi(n,"upah_gunting",parseRpIn(b.querySelector(".ibu")?.value)),uk=getUKVals(b);
     if(n&&uk.length) uk.forEach(x=>it.push({nama:n,ukuran:x.ukuran,pcs:x.qty,lembar:l,upah:u,subtotal:x.qty*u}));
   });
   return it;
@@ -1933,7 +1973,7 @@ function colG() {
 function colA() {
   const it=[];
   document.querySelectorAll("#a-blocks .iblock").forEach(b=>{
-    const n=b.querySelector(".ibn")?.value?.trim(),u=parseRpIn(b.querySelector(".ibu")?.value),uk=getUKVals(b);
+    const n=b.querySelector(".ibn")?.value?.trim(),u=upahResmi(n,"upah",parseRpIn(b.querySelector(".ibu")?.value)),uk=getUKVals(b);
     if(n&&uk.length) uk.forEach(x=>it.push({nama:n,ukuran:x.ukuran,pcs:x.qty,upah:u}));
   });
   return it;
@@ -3946,9 +3986,13 @@ async function submitKasbon() {
   const jml = parseRpIn(document.getElementById("kb-jml").value);
   const ket = document.getElementById("kb-ket").value.trim();
   if(!pj||!tgl||!jml) return toast("Penjahit, tanggal, dan jumlah wajib diisi!","w");
-  if(!await confirm2(`Simpan kasbon Rp${jml.toLocaleString("id")} untuk ${pj}?`)) return;
-  await fsAdd("kasbon", {penjahit:pj, jumlah:jml, tanggal:tgl, ket});
-  toast("Kasbon disimpan!");
+  if(!(jml > 0 && jml <= 50000000)) return toast("Jumlah kasbon tidak wajar","w");
+  const isAdmin = role === "admin";
+  if(!await confirm2(`Simpan kasbon Rp${jml.toLocaleString("id")} untuk ${pj}?${isAdmin ? "" : "\n\n⏳ Menunggu verifikasi Admin — belum memotong saldo sebelum disetujui."}`)) return;
+  await fsAdd("kasbon", {penjahit:pj, jumlah:jml, tanggal:tgl, ket, status: isAdmin ? "verified" : "pending",
+    ...(isAdmin ? { verifiedBy: unama || uname || "admin", verifiedAt: new Date().toISOString() } : {})});
+  toast(isAdmin ? "Kasbon disimpan!" : "Kasbon dikirim — menunggu verifikasi Admin");
+  if (!isAdmin) mintaAdmin("Mohon verifikasi kasbon", `${pj}: ${fmtRp(jml)}`, "kasbon", { isi: "kasbon" });
   ["kb-pjt","kb-tgl","kb-jml","kb-ket"].forEach(id=>document.getElementById(id).value="");
   await loadKasbonHist();
 }
@@ -3973,8 +4017,14 @@ async function submitBayar() {
   // Peringatan: upah yang belum lolos QC belum boleh dibayar
   try { const tx = (await fsAll("transaksi")).filter(d => d.orang === pj), kb = (await fsAll("kasbon")).filter(d => d.penjahit === pj), byr = (await fsAll("pembayaran")).filter(d => d.penjahit === pj)
     const potong = (await fsAll("potongan_upah")).filter(d => d.penjahit === pj).reduce((t,d)=>t+(+d.jumlah||0),0)
-    const siap = tx.reduce((t,d)=>t+upahTx(d),0) - byr.reduce((t,d)=>t+(+d.jumlah||0)+(+d.potong_kasbon||0),0) - potong, tunggu = tx.reduce((t,d)=>t+(d._upahMenunggu||0),0)
+    const siap = tx.reduce((t,d)=>t+upahTx(d),0) - byr.filter(d => d.status !== "ditolak").reduce((t,d)=>t+(+d.jumlah||0)+(+d.potong_kasbon||0),0) - potong, tunggu = tx.reduce((t,d)=>t+(d._upahMenunggu||0),0)
     if (total > siap && !await confirm2(`⚠️ Upah ${pj} yang sudah lolos QC & belum dibayar: ${fmtRp(Math.max(0,siap))}.\nYang dibayar sekarang: ${fmtRp(total)} (lebih ${fmtRp(total-Math.max(0,siap))}).${tunggu?`\n${fmtRp(tunggu)} masih menunggu QC.`:""}\n\nTetap simpan?`)) return } catch (e) {}
+  try { const semua = await fsAll("pembayaran")
+    const sama = semua.filter(d => d.penjahit === pj && d.status !== "ditolak" && (+d.jumlah||0) === jml && (+d.potong_kasbon||0) === pk && Math.abs(new Date(d.tanggal) - new Date(tgl)) <= 3 * 864e5)
+    if (sama.length && !await confirm2(`⚠️ Sepertinya pembayaran ini SUDAH dicatat:\n${sama.map(d => `• ${fmtTgl(d.tanggal)} ${fmtRp((+d.jumlah||0)+(+d.potong_kasbon||0))} (${d.status === "pending" ? "menunggu verifikasi" : "terverifikasi"}) oleh ${d.createdByNama || "-"}`).join("\n")}\n\nTetap simpan sebagai pembayaran BARU?`)) return
+    if (pk > 0) { const kbAktif = (hitungSaldo([], await fsAll("kasbon"), semua, [])[pj] || {}).kasbon || 0
+      if (pk > kbAktif) return showAlert("Potong kasbon terlalu besar", `Kasbon aktif ${pj}: ${fmtRp(kbAktif)}. Potong kasbon ${fmtRp(pk)} melebihi itu.`) }
+  } catch (e) { console.warn("cek dobel bayar:", e) }
   if(!await confirm2(msg)) return;
   toast("Uploading bukti...");
   const fotos = await uploadFotos(fF.by);
@@ -4008,9 +4058,11 @@ async function verifikasiBayar(id) {
 }
 async function tolakBayar(id) {
   if(role!=="admin") return toast("Hanya admin yang boleh menolak.","w");
-  if(!await confirm2("Tolak & hapus pembayaran ini? Aksi tidak bisa dibatalkan.")) return;
-  await fsDel("pembayaran", id);
-  toast("Pembayaran ditolak & dihapus.");
+  const alasan = (prompt("Tolak pembayaran ini? Tulis alasannya (wajib):") || "").trim();
+  if (!alasan) return toast("Dibatalkan — alasan wajib","w");
+  // Tidak dihapus: tetap ada sebagai jejak (tidak ikut hitungan saldo)
+  await db.collection("pembayaran").doc(id).update({ status: "ditolak", alasanTolak: alasan, ditolakOleh: unama || uname || "admin", ditolakAt: new Date().toISOString() });
+  toast("Pembayaran ditolak (tersimpan di riwayat).");
   await loadBayarHist();
 }
 async function showKasbonInfo() {
@@ -4018,9 +4070,7 @@ async function showKasbonInfo() {
   const box = document.getElementById("by-kbinfo");
   if(!pj) { box.style.display="none"; return; }
   const [kbDocs, byDocs] = await Promise.all([fsAll("kasbon"), fsAll("pembayaran")]);
-  const kbSum = kbDocs.filter(d=>d.penjahit===pj).reduce((s,d)=>s+(d.jumlah||0),0);
-  const potongSum = byDocs.filter(d=>d.penjahit===pj).reduce((s,d)=>s+(d.potong_kasbon||0),0);
-  const sisa = kbSum - potongSum;
+  const sisa = (hitungSaldo([], kbDocs, byDocs, [])[pj] || {}).kasbon || 0;
   box.textContent = sisa>0 ? `💰 Sisa kasbon ${pj}: Rp${sisa.toLocaleString("id")}` : `✅ ${pj} tidak punya kasbon aktif`;
   box.style.display = "";
 }
@@ -4088,12 +4138,25 @@ async function loadKeluarHist() {
 }
 async function loadKasbonHist() {
   const docs = await fsAll("kasbon");
+  const lbl = d => d.status === "pending" ? '<span style="font-size:10px;background:var(--adim);color:var(--a);padding:2px 8px;border-radius:20px;font-weight:800">⏳ MENUNGGU VERIFIKASI</span>'
+    : d.status === "ditolak" ? `<span style="font-size:10px;color:var(--r);font-weight:800">✕ DITOLAK${d.alasanTolak ? " — " + escH(d.alasanTolak) : ""}</span>` : ""
   renderHistList("kb-list","",docs,d=>`
-    <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.penjahit}</b> — ${fmtRp(d.jumlah)}</div>
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
-      <div style="margin-top:6px">${mkDelBtn("kasbon",d._id,"loadRingkasan")}</div>
+    <div class="card"${d.status === "ditolak" ? ' style="opacity:.6"' : ""}>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b> — ${fmtRp(d.jumlah)} ${lbl(d)}</div>
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
+      <div style="font-size:10px;color:var(--t2)">Dicatat ${escH(d.createdByNama || "-")}${d.verifiedBy ? " · diverifikasi " + escH(d.verifiedBy) : ""}</div>
+      <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">${role === "admin" && d.status === "pending" ? `<button class="btsm" style="background:var(--g);color:#fff" onclick="putusKasbon('${d._id}',true)">✓ Verifikasi</button><button class="btsm" style="background:var(--r);color:#fff" onclick="putusKasbon('${d._id}',false)">✕ Tolak</button>` : ""}${mkDelBtn("kasbon",d._id,"loadRingkasan")}</div>
     </div>`);
+}
+async function putusKasbon(id, setuju) {
+  if (role !== "admin") return toast("Hanya Admin", "w");
+  const d = await fsGet("kasbon", id); if (!d || d.status !== "pending") { toast("Kasbon ini sudah diputus", "w"); return loadKasbonHist() }
+  let alasan = "";
+  if (setuju) { if (!await confirm2(`Verifikasi kasbon ${d.penjahit} ${fmtRp(d.jumlah)}? Saldo upahnya berkurang.`)) return }
+  else { alasan = (prompt("Alasan menolak kasbon ini (wajib):") || "").trim(); if (!alasan) return }
+  await db.collection("kasbon").doc(id).update(setuju ? { status: "verified", verifiedBy: unama || uname || "admin", verifiedAt: new Date().toISOString() }
+    : { status: "ditolak", alasanTolak: alasan, ditolakOleh: unama || uname || "admin", ditolakAt: new Date().toISOString() });
+  toast(setuju ? "✓ Kasbon diverifikasi" : "Kasbon ditolak"); loadKasbonHist(); loadRingkasan();
 }
 async function loadBayarHist() {
   const docs = await fsAll("pembayaran");
@@ -4132,12 +4195,14 @@ async function loadBayarHist() {
   renderHistList("by-list","",verified,d=>{
     const jml = d.jumlah||0, pk = d.potong_kasbon||0, total = jml + pk;
     const rincian = pk>0 ? `<div style="font-size:11px;color:var(--t2);margin-top:2px">TF ${fmtRp(jml)} · Potong kasbon ${fmtRp(pk)}</div>` : "";
-    const vinfo = d.verifiedBy ? `<div style="font-size:11px;color:var(--g);margin-top:2px">✓ Diverifikasi oleh ${d.verifiedBy}</div>` : "";
-    return `<div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.penjahit}</b> — ${fmtRp(total)}</div>
+    const vinfo = d.status === "ditolak" ? `<div style="font-size:11px;color:var(--r);margin-top:2px;font-weight:700">✕ Ditolak ${escH(d.ditolakOleh || "")}${d.alasanTolak ? " — " + escH(d.alasanTolak) : ""} (tidak dihitung)</div>`
+      : d.verifiedBy ? `<div style="font-size:11px;color:var(--g);margin-top:2px">✓ Diverifikasi oleh ${escH(d.verifiedBy)}</div>` : "";
+    return `<div class="card"${d.status === "ditolak" ? ' style="opacity:.6"' : ""}>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b> — ${d.status === "ditolak" ? "<s>" + fmtRp(total) + "</s>" : fmtRp(total)}</div>
       ${rincian}
       ${vinfo}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      <div style="font-size:10px;color:var(--t2)">Dicatat ${escH(d.createdByNama || "-")}</div>
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       ${fotoThumb(d.fotos)}
       <div style="margin-top:6px">${mkDelBtn("pembayaran",d._id,"loadRingkasan")}</div>
     </div>`;
@@ -4239,30 +4304,17 @@ function switchRingTab(tab) {
 }
 let ringData = {};
 async function loadRingkasan() {
-  const [txDocs, kbDocs, byDocs] = await Promise.all([fsAll("transaksi"),fsAll("kasbon"),fsAll("pembayaran")]);
+  const [txDocs, kbDocs, byDocs, ptDocs] = await Promise.all([fsAll("transaksi"),fsAll("kasbon"),fsAll("pembayaran"),fsAll("potongan_upah")]);
+  const saldo = hitungSaldo(txDocs, kbDocs, byDocs, ptDocs);
   const map = {};
-  const mk = who => ({name:who,upah:0,kasbon:0,bayar:0,pending:0,type:"penjahit",txList:[],kbList:[],byList:[]});
-  txDocs.forEach(d=>{
-    const who = d.orang||d.penjahit||d.operator; if(!who) return;
-    if(!map[who]) map[who]=mk(who);
-    map[who].upah += upahTx(d);
-    if(d.type==="gunting") map[who].type="cutting";
-    map[who].txList.push(d);
-  });
-  kbDocs.forEach(d=>{ if(!d.penjahit) return; if(!map[d.penjahit]) map[d.penjahit]=mk(d.penjahit); map[d.penjahit].kasbon+=d.jumlah||0; map[d.penjahit].kbList.push(d); });
-  byDocs.forEach(d=>{
-    if(!d.penjahit) return;
-    if(!map[d.penjahit]) map[d.penjahit]=mk(d.penjahit);
-    map[d.penjahit].byList.push(d);
-    if(d.status === "pending") { map[d.penjahit].pending += (d.jumlah||0) + (d.potong_kasbon||0); return; } // pending TIDAK ikut hitung sampai admin verifikasi
-    const jml = d.jumlah||0, pk = d.potong_kasbon||0;
-    map[d.penjahit].bayar  += jml + pk; // total upah yang sudah lunas (TF + potong)
-    map[d.penjahit].kasbon -= pk;       // potong kasbon → kasbon aktif berkurang
-  });
+  Object.values(saldo).forEach(p => { map[p.nama] = { ...p, name: p.nama, type: "penjahit", txList: [], kbList: [], byList: [] } });
+  txDocs.forEach(d => { const who = d.orang||d.penjahit||d.operator; if (!who || !map[who]) return; if (d.type==="gunting") map[who].type="cutting"; map[who].txList.push(d) });
+  kbDocs.forEach(d => { if (d.penjahit && map[d.penjahit]) map[d.penjahit].kbList.push(d) });
+  byDocs.forEach(d => { if (d.penjahit && map[d.penjahit]) map[d.penjahit].byList.push(d) });
   // Tandai setoran mana yang sudah terbayar: uang yang sudah diterima (pembayaran terverifikasi
   // + kasbon berjalan) dialokasikan ke setoran paling lama lebih dulu.
   Object.values(map).forEach(p => {
-    let tersedia = Math.max(0, p.bayar + p.kasbon);
+    let tersedia = Math.max(0, p.bayar + p.kasbon + p.potong);
     p.belumCount = 0;
     [...p.txList].filter(t => upahTx(t) > 0)
       .sort((a,b) => (a.tanggal||"").localeCompare(b.tanggal||"") || ((a.createdAt?.seconds||0) - (b.createdAt?.seconds||0)))
@@ -4275,6 +4327,21 @@ async function loadRingkasan() {
   });
   ringData = map;
   renderRingkasan();
+}
+// SATU rumus saldo upah untuk semua layar (Ringkasan, Progres, Pembayaran, Cek dobel):
+// saldo = upah (lolos QC) − potongan upah (retur) − pembayaran terverifikasi (TF + potong kasbon) − kasbon aktif.
+// Kasbon & pembayaran yang masih menunggu verifikasi atau ditolak TIDAK dihitung.
+const kasbonSah = d => d.status !== "pending" && d.status !== "ditolak"
+const bayarSah = d => d.status !== "pending" && d.status !== "ditolak"
+function hitungSaldo(tx, kb, by, pt) {
+  const m = {}, o = n => m[n] = m[n] || { nama: n, upah: 0, kasbon: 0, kasbonTunggu: 0, bayar: 0, pending: 0, potong: 0 }
+  ;(tx || []).forEach(d => { const n = d.orang || d.penjahit || d.operator; if (n) o(n).upah += upahTx(d) })
+  ;(kb || []).forEach(d => { if (!d.penjahit) return; if (d.status === "pending") o(d.penjahit).kasbonTunggu += +d.jumlah || 0; else if (kasbonSah(d)) o(d.penjahit).kasbon += +d.jumlah || 0 })
+  ;(by || []).forEach(d => { if (!d.penjahit) return; const j = (+d.jumlah || 0) + (+d.potong_kasbon || 0)
+    if (d.status === "pending") o(d.penjahit).pending += j; else if (bayarSah(d)) { o(d.penjahit).bayar += j; o(d.penjahit).kasbon -= +d.potong_kasbon || 0 } })
+  ;(pt || []).forEach(d => { if (d.penjahit) o(d.penjahit).potong += +d.jumlah || 0 })
+  Object.values(m).forEach(p => { p.saldo = p.upah - p.potong - p.bayar - p.kasbon })
+  return m
 }
 // Upah dipakai per transaksi — Ambil Jahitan dikurangi bagian yang sudah dicatat di Setor Jahitan (lihat tandaiUpahAmbil).
 function upahTx(d) { if (!d) return 0; if (d._upah != null) return d._upah; return d.type === "ambil" ? (+d.totalUpah || +d.perkiraanUpah || 0) : (+d.totalUpah || 0); }
@@ -4296,7 +4363,7 @@ function renderRingkasan() {
   const el = document.getElementById("ring-content");
   if(!list.length){el.innerHTML='<div class="empty">Belum ada data.</div>';return;}
   el.innerHTML = list.map(p=>{
-    const saldo = p.upah - p.kasbon - p.bayar;
+    const saldo = p.saldo;
     const nm = p.name.replace(/'/g,"&#39;");
     let badge = "";
     if(p.upah > 0) {
@@ -4318,7 +4385,7 @@ function renderRingkasan() {
 }
 function showRingDetail(name) {
   const p = ringData[name]; if(!p) return;
-  const saldo = p.upah - p.kasbon - p.bayar;
+  const saldo = p.saldo;
   const txColor = {jahit:"var(--a)",ambil:"var(--p)",gunting:"var(--g)"};
   const txLabel = {jahit:"Setor Jahitan",ambil:"Ambil Jahitan",gunting:"Setor Guntingan"};
   const txSorted = [...p.txList].sort((a,b)=>(b.tanggal||"").localeCompare(a.tanggal||""));
@@ -4352,9 +4419,9 @@ function showRingDetail(name) {
     </div>`;
   }).join("") : `<div class="empty">Belum ada transaksi.</div>`;
   document.getElementById("rdet-kb").innerHTML = kbSorted.length ? kbSorted.map(d=>
-    `<div class="rdet-money-item" style="border-left-color:var(--r)">
+    `<div class="rdet-money-item" style="border-left-color:var(--r)${kasbonSah(d) ? "" : ";opacity:.6"}">
       <div style="display:flex;justify-content:space-between">
-        <span style="color:var(--r);font-weight:700">${fmtRp(d.jumlah||0)}</span>
+        <span style="color:var(--r);font-weight:700">${kasbonSah(d) ? fmtRp(d.jumlah||0) : "<s>" + fmtRp(d.jumlah||0) + "</s> " + (d.status === "pending" ? "⏳ menunggu" : "✕ ditolak")}</span>
         <span style="color:var(--t2);font-size:10px">${fmtTgl(d.tanggal)}</span>
       </div>
       ${d.ket?`<div class="ket">${d.ket}</div>`:""}
@@ -4362,7 +4429,8 @@ function showRingDetail(name) {
   document.getElementById("rdet-by").innerHTML = bySorted.length ? bySorted.map(d=>{
     const total = (d.jumlah||0) + (d.potong_kasbon||0);
     const isPending = d.status === "pending";
-    const badge = isPending ? `<span style="font-size:9px;background:var(--gold);color:#0a0a0a;padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">PENDING</span>` : "";
+    const badge = isPending ? `<span style="font-size:9px;background:var(--gold);color:#0a0a0a;padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">PENDING</span>`
+      : d.status === "ditolak" ? `<span style="font-size:9px;background:var(--r);color:#fff;padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">DITOLAK</span>` : "";
     const rinc = d.potong_kasbon>0 ? `<div style="font-size:10px;color:var(--t2);margin-top:2px">TF ${fmtRp(d.jumlah||0)} · Potong kasbon ${fmtRp(d.potong_kasbon||0)}</div>` : "";
     return `<div class="rdet-money-item" style="border-left-color:${isPending?"var(--gold)":"var(--bl)"}">
       <div style="display:flex;justify-content:space-between">
@@ -4420,6 +4488,8 @@ async function editTxLite(id, name) {
   document.getElementById("etx-id").value = id;
   document.getElementById("etx-owner").value = name;
   document.getElementById("etx-tgl").value = doc.tanggal||"";
+  document.getElementById("etx-tgl").disabled = role !== "admin";   // tanggal menentukan upah & periode → hanya Admin
+  document.getElementById("etx-tgl").dataset.asli = doc.tanggal||"";
   document.getElementById("etx-ket").value = doc.keterangan||"";
   document.getElementById("etx-mo").style.display = "flex";
 }
@@ -4430,7 +4500,14 @@ async function saveEtx() {
   const tgl = document.getElementById("etx-tgl").value;
   const ket = document.getElementById("etx-ket").value.trim();
   if(!tgl) return toast("Tanggal wajib!","w");
-  await db.collection("transaksi").doc(id).update({tanggal:tgl, keterangan:ket});
+  const asli = document.getElementById("etx-tgl").dataset.asli || "";
+  const ubahTgl = tgl !== asli;
+  if (ubahTgl && role !== "admin") return toast("Tanggal hanya bisa diubah Admin","w");
+  if (ubahTgl) { const salah = salahTanggal(tgl); if (salah) return showAlert("Tanggal tidak bisa dipakai", salah) }
+  let alasan = "";
+  if (ubahTgl) { alasan = (prompt(`Ubah tanggal ${fmtTgl(asli)} → ${fmtTgl(tgl)}?\nTanggal ikut menentukan upah & periode bayar. Tulis alasannya (wajib):`) || "").trim(); if (!alasan) return toast("Dibatalkan — alasan wajib","w") }
+  await db.collection("transaksi").doc(id).update({ keterangan: ket, ...(ubahTgl ? { tanggal: tgl,
+    riwayatEdit: firebase.firestore.FieldValue.arrayUnion({ field: "tanggal", dari: asli, ke: tgl, alasan, oleh: unama || uname || "admin", at: new Date().toISOString() }) } : {}) });
   toast("Transaksi diupdate.");
   closeEtx();
   await loadRingkasan();
@@ -4693,10 +4770,10 @@ async function loadProgress() {
     const totalSetor = txDocs.filter(d=>d.orang===pj&&d.type==="jahit").reduce((s,d)=>s+(d.items||[]).reduce((ss,i)=>ss+(i.pcs||i.qty||0),0),0);
     const totalUpah = txDocs.filter(d=>d.orang===pj).reduce((s,d)=>s+upahTx(d),0);
     const upahTunggu = txDocs.filter(d=>d.orang===pj).reduce((s,d)=>s+(d._upahMenunggu||0),0), pcsTunggu = txDocs.filter(d=>d.orang===pj).reduce((s,d)=>s+(d._pcsMenunggu||0),0);
-    const totalKasbon = kbDocs.filter(d=>d.penjahit===pj).reduce((s,d)=>s+(d.jumlah||0),0);
-    const totalBayar = byDocs.filter(d=>d.penjahit===pj).reduce((s,d)=>s+(d.jumlah||0),0);
-    const potongan = ptDocs.filter(d=>d.penjahit===pj), totalPotong = potongan.reduce((s,d)=>s+(+d.jumlah||0),0);
-    const saldo = totalUpah - totalKasbon - totalBayar - totalPotong;
+    const sp = hitungSaldo(txDocs.filter(d=>d.orang===pj), kbDocs.filter(d=>d.penjahit===pj), byDocs.filter(d=>d.penjahit===pj), ptDocs.filter(d=>d.penjahit===pj))[pj] || { kasbon: 0, bayar: 0, potong: 0, saldo: totalUpah };
+    const totalKasbon = sp.kasbon, totalBayar = sp.bayar;
+    const potongan = ptDocs.filter(d=>d.penjahit===pj), totalPotong = sp.potong;
+    const saldo = sp.saldo;
     return `<div class="card">
       <div style="font-weight:700;font-size:14px;margin-bottom:10px">🪡 ${pj}</div>
       <div class="sgrid">
@@ -5283,13 +5360,14 @@ async function hitungUlangUpahNol() {
       if (!u) return i; beda = true; return { ...i, upah: u, subtotal: (+i.pcs || 0) * u } })
     if (!beda) continue
     const totalUpah = items.reduce((t, i) => t + (+i.subtotal || (+i.pcs || 0) * (+i.upah || 0)), 0)
-    await db.collection("transaksi").doc(d._id).update({ items, totalUpah }); ubah++
+    await db.collection("transaksi").doc(d._id).update({ items, totalUpah,
+      riwayatEdit: firebase.firestore.FieldValue.arrayUnion({ field: "totalUpah", dari: d.totalUpah || 0, ke: totalUpah, alasan: "isi upah yang Rp 0", oleh: unama || uname || "admin", at: new Date().toISOString() }) }); ubah++
   }
   toast(`✅ ${ubah} setoran diperbarui upahnya`); loadUpahKosong()
 }
 async function backfillGuntingUpah() {
   if(role!=="admin") return toast("Admin only!","w");
-  if(!await confirm2("Hitung ulang totalUpah semua setoran guntingan pakai upah_gunting terbaru dari daftar item? Data lama akan ditulis ulang.")) return;
+  if(!await confirm2("Isi upah setoran guntingan yang masih Rp 0 memakai upah gunting di daftar item? Upah yang sudah terisi (mungkin sudah dibayar) TIDAK diubah.")) return;
   toast("Memproses...");
   const txs = await fsAll("transaksi");
   const guntings = txs.filter(d=>d.type==="gunting");
@@ -5300,13 +5378,14 @@ async function backfillGuntingUpah() {
     let sum = 0;
     const newItems = items.map(i=>{
       const m = byName[i.nama];
-      const u = (m && m.upah_gunting) || i.upah || 0;
+      const u = +i.upah > 0 ? +i.upah : ((m && m.upah_gunting) || 0);   // upah lama tidak diubah — hanya yang masih 0
       const subtotal = (i.pcs||0) * u;
       sum += subtotal;
       return { ...i, upah:u, subtotal };
     });
     if(sum !== (d.totalUpah||0)) {
-      await db.collection("transaksi").doc(d._id).update({items:newItems, totalUpah:sum});
+      await db.collection("transaksi").doc(d._id).update({items:newItems, totalUpah:sum,
+        riwayatEdit: firebase.firestore.FieldValue.arrayUnion({ field: "totalUpah", dari: d.totalUpah || 0, ke: sum, alasan: "isi upah gunting yang Rp 0", oleh: unama || uname || "admin", at: new Date().toISOString() })});
       updated++;
     } else {
       unchanged++;
@@ -5372,8 +5451,8 @@ async function cekUpahDobel() {
   tx.forEach(d => { const n = d.orang; if (!n || !["ambil", "jahit"].includes(d.type)) return;
     o(n).lama += d.type === "ambil" ? (d._upahAsli || 0) : (+d.totalUpah || 0); o(n).benar += upahTx(d);
     if (d._upahDobel > 0) { o(n).dobel += d._upahDobel; o(n).list.push(d); } });
-  by.forEach(d => { if (!d.penjahit || !org[d.penjahit]) return; const j = (d.jumlah || 0) + (d.potong_kasbon || 0); if (d.status === "pending") org[d.penjahit].pending += j; else { org[d.penjahit].bayar += j; org[d.penjahit].kasbon -= d.potong_kasbon || 0; } });
-  kb.forEach(d => { if (d.penjahit && org[d.penjahit]) org[d.penjahit].kasbon += d.jumlah || 0; });
+  by.forEach(d => { if (!d.penjahit || !org[d.penjahit] || d.status === "ditolak") return; const j = (d.jumlah || 0) + (d.potong_kasbon || 0); if (d.status === "pending") org[d.penjahit].pending += j; else { org[d.penjahit].bayar += j; org[d.penjahit].kasbon -= d.potong_kasbon || 0; } });
+  kb.forEach(d => { if (d.penjahit && org[d.penjahit] && kasbonSah(d)) org[d.penjahit].kasbon += d.jumlah || 0; });
   const list = Object.values(org).filter(p => p.dobel > 0).sort((a, b) => b.dobel - a.dobel);
   const tot = list.reduce((t, p) => t + p.dobel, 0);
   if (!list.length) { box.innerHTML = '<div style="color:var(--g);font-weight:700;font-size:13px">✓ Tidak ada barang yang dicatat dua kali (Ambil + Setor) — tidak ada upah dobel.</div>'; return; }
