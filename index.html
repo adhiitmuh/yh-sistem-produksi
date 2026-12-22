@@ -2205,12 +2205,15 @@ function pilihDari(pre, item) {
   if (pre === "g") isiDariPengambilanKain(document.getElementById("g-op").value, item).catch(() => {});
 }
 // Bandingkan jumlah yang diinput dengan yang tersedia. Staff: ditolak bila lebih. Admin: boleh dengan alasan.
+const fmtAngka = n => (+n || 0).toLocaleString("id-ID", { maximumFractionDigits: 2 })
 async function cekTersedia(judul, items, tersedia, satuan = "pcs") {
   const per = {};
-  items.forEach(i => { const k = i.nama+"||"+i.ukuran; per[k] = (per[k]||0) + i.pcs; });
-  const lebih = Object.entries(per).filter(([k,q]) => q > (tersedia[k]||0)).map(([k,q]) => `${k.replace("||meter","").replace("||"," ")}: ${q} ${satuan}, tersedia ${tersedia[k]||0} ${satuan}`);
+  const bulat = n => Math.round((+n || 0) * 100) / 100;   // 27.469999… → 27.47
+  items.forEach(i => { const k = i.nama+"||"+i.ukuran; per[k] = bulat((per[k]||0) + (+i.pcs||0)); });
+  const lebih = Object.entries(per).filter(([k,q]) => q > bulat(tersedia[k]) + 0.001).map(([k,q]) => `${k.replace("||meter","").replace("||"," ")}: ${fmtAngka(q)} ${satuan}, tersedia ${fmtAngka(bulat(tersedia[k]))} ${satuan}`);
   if (!lebih.length) return { ok:true };
-  if (role !== "admin") { showAlert(judul, "Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nPeriksa jumlahnya. Kalau memang benar, minta Admin yang menyimpan."); return { ok:false }; }
+  const sarankan = satuan === "meter" ? "\n\nKalau kain baru datang dan belum dicatat, minta Admin mencatatnya dulu di 📥 Kain Masuk (dengan nota). Kalau ada salah input sebelumnya, minta Admin memeriksa riwayatnya." : "\n\nPeriksa jumlahnya. Kalau memang benar, minta Admin yang menyimpan.";
+  if (role !== "admin") { showAlert(judul, "Melebihi yang tersedia:\n• "+lebih.join("\n• ")+sarankan); return { ok:false }; }
   const alasan = prompt("Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya:");
   if (!alasan || !alasan.trim()) return { ok:false };
   return { ok:true, catatan:{ lebih, alasan:alasan.trim(), oleh:unama||uname||"admin" } };
@@ -5072,8 +5075,21 @@ async function loadKainAmbilHist() {
       <div>${(d.rows||[]).map(r=>`<span class="tag">${r.ukuran}: ${r.pcs}pcs ${r.meter}m</span>`).join(" ")}</div>
       ${d.meterPerKain && Object.keys(d.meterPerKain).length>1 ? `<div style="font-size:11px;color:var(--t2);margin-top:4px">Kombinasi: ${Object.entries(d.meterPerKain).map(([k,m])=>escH(k)+(d.bagian&&d.bagian[k]?" ("+escH(d.bagian[k])+")":"")+" "+m+" m").join(" + ")}</div>` : ""}
       ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
+      ${salahFormatTgl(d.tanggal) ? `<div style="font-size:11px;color:var(--r);font-weight:700;margin-top:4px">⚠️ Tanggal tidak valid (${escH(d.tanggal)}) — dicatat ${escH(tglBuat(d) || "-")}${role === "admin" ? ` <button class="btsm" onclick="perbaikiTanggal('kain_ambil','${d._id}')">✏️ Perbaiki tanggal</button>` : " · minta Admin memperbaiki"}</div>` : ""}
       <div style="margin-top:6px">${mkDelBtn("kain_ambil",d._id)}</div>
     </div>`);
+}
+// Tanggal dengan tahun rusak (mis. 22026 / 262026 dari salah ketik di kalender) — diperbaiki Admin, tercatat di riwayatEdit
+const salahFormatTgl = t => !!t && !/^20\d\d-\d\d-\d\d$/.test(String(t))
+async function perbaikiTanggal(col, id) {
+  if (role !== "admin") return toast("Hanya Admin", "w")
+  const d = await fsGet(col, id); if (!d) return
+  const tebak = (() => { const m = String(d.tanggal || "").match(/(\d{2})-(\d{2})$/); const th = (tglBuat(d) || hariIniISO()).slice(0, 4); return m ? `${th}-${m[1]}-${m[2]}` : (tglBuat(d) || "") })()
+  const baru = (prompt(`Tanggal tersimpan: ${d.tanggal}\nDicatat pada: ${tglBuat(d) || "-"}\n\nTulis tanggal yang benar (format TTTT-BB-HH):`, tebak) || "").trim()
+  if (!baru) return
+  if (!/^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(baru) || baru > hariIniISO()) return showAlert("Tanggal tidak valid", "Gunakan format 2026-11-13 dan bukan tanggal yang akan datang.")
+  await db.collection(col).doc(id).update({ tanggal: baru, riwayatEdit: firebase.firestore.FieldValue.arrayUnion({ field: "tanggal", dari: d.tanggal, ke: baru, alasan: "tanggal tidak valid (salah ketik tahun)", oleh: unama || uname || "admin", at: new Date().toISOString() }) })
+  toast("✓ Tanggal diperbaiki"); loadKainAmbilHist()
 }
 
 // ── MISC HELPERS ──────────────────────────────────────────────────────────────
