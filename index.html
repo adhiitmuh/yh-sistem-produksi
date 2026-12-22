@@ -394,7 +394,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="nt" onclick="go('qc')" id="t-qc">✅ QC & Finishing</div>
     <div class="nt" onclick="go('stok')" id="t-stok">📊 Stok</div>
     <div class="nt" onclick="go('keluar')" id="t-keluar">📤 Stok Keluar</div>
-    <div class="nt hanya-admin" onclick="go('ringkasan')" id="t-ringkasan" style="display:none">📈 Ringkasan</div>
+    <div class="nt khusus-gudang" data-izin="ringkasan" onclick="go('ringkasan')" id="t-ringkasan" style="display:none">📈 Ringkasan</div>
     <div class="nt" onclick="go('riwayat')" id="t-riwayat">📋 Riwayat</div>
     <div class="nt" onclick="go('alihtgas')" id="t-alihtgas">🔄 Alih Tugas</div>
     <div class="nt" onclick="go('lacak')" id="t-lacak">🧭 Lacak Order</div>
@@ -1774,7 +1774,8 @@ async function delItem(i) {
 const VALID_PAGES = ["kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
 function go(name) {
   // Pengaturan (daftar item & upah, penjahit, petugas gudang) dan Dashboard Modal hanya untuk Admin
-  if ((name === "setting" || name === "modal" || name === "ringkasan") && role !== "admin") name = "kain-masuk";   // Ringkasan = upah & saldo semua orang → Admin
+  if ((name === "setting" || name === "modal") && role !== "admin") name = "kain-masuk";
+  if (name === "ringkasan" && !bolehRingkasan()) name = "kain-masuk";   // Ringkasan = upah & saldo semua orang → Admin / petugas berizin
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
   document.querySelectorAll(".nt").forEach(t => t.classList.remove("active"));
   document.getElementById("s-"+name).classList.add("active");
@@ -3482,13 +3483,15 @@ async function jalankanLink(p) {
 window.addEventListener("hashchange", () => { const { p } = bacaHash(); if (p.isi) jalankanLink(p) })
 // ── PETUGAS GUDANG: hanya Admin & petugas gudang yang mencatat kain masuk / pengambilan kain ──
 // Izin per bagian: kainMasuk, ambilKain, bahan. Data lama tanpa izin = semua bagian.
-const IZIN_GUDANG = { kainMasuk: "Kain Masuk", ambilKain: "Pengambilan Kain", bahan: "Bahan Pendukung", katalog: "Atur Katalog Kain" };
+const IZIN_GUDANG = { kainMasuk: "Kain Masuk", ambilKain: "Pengambilan Kain", bahan: "Bahan Pendukung", katalog: "Atur Katalog Kain", ringkasan: "Lihat Ringkasan (upah & saldo)" };
 const bolehGudang = (bagian) => {
   if (role === "admin") return true;
   const g = (settings.gudang || []).find(x => x.uid && x.uid === uid); if (!g) return false;
   // Data lama tanpa izin = semua bagian lama; izin katalog harus dicentang khusus
-  return !bagian || (!g.izin ? bagian !== "katalog" : g.izin[bagian] === true);
+  return !bagian || (!g.izin ? !["katalog", "ringkasan"].includes(bagian) : g.izin[bagian] === true);
 };
+// Ringkasan (upah, kasbon, saldo semua orang): Admin + petugas yang dicentang Owner di Pengaturan → Petugas Gudang
+const bolehRingkasan = () => role === "admin" || bolehGudang("ringkasan");
 function terapkanGudang() {
   document.querySelectorAll(".khusus-gudang").forEach(el => el.style.display = bolehGudang(el.dataset.izin) ? "" : "none");
   document.querySelectorAll(".khusus-gudang-info").forEach(el => el.style.display = bolehGudang(el.dataset.izin) ? "none" : "");
@@ -3497,7 +3500,7 @@ function renderGudangTags() {
   const el = document.getElementById("gudang-tags"); if (!el) return;
   el.innerHTML = (settings.gudang || []).map((g, i) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
       <b style="min-width:110px">${escH(g.nama)}</b>
-      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? k !== "katalog" : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
+      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? !["katalog", "ringkasan"].includes(k) : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
       <span class="tgd" style="cursor:pointer;color:var(--r);margin-left:auto" onclick="delGudang(${i})" title="Hapus">&#215;</span></div>`).join("") || '<span style="font-size:12px;color:var(--t2)">Belum ada — hanya Admin.</span>';
 }
 async function ubahIzinGudang(i, bagian, on) {
@@ -4334,7 +4337,7 @@ function switchRingTab(tab) {
 }
 let ringData = {};
 async function loadRingkasan() {
-  if (role !== "admin") return;
+  if (!bolehRingkasan()) return;
   const [txDocs, kbDocs, byDocs, ptDocs] = await Promise.all([fsAll("transaksi"),fsAll("kasbon"),fsAll("pembayaran"),fsAll("potongan_upah")]);
   const saldo = hitungSaldo(txDocs, kbDocs, byDocs, ptDocs);
   const map = {};

@@ -163,7 +163,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 
 ## Staff tidak melihat uang & hitung kain buta (keputusan Owner 22 Des 2026)
 - `body.staf` (bukan Admin) → `.uang` disembunyikan (CSS) + isian upah (`.ibu`) disembunyikan. Uang baru di layar → beri class `uang` atau cek `role === "admin"`.
-- Staff: menu & halaman Ringkasan tidak ada (go() mengalihkan); Progres tanpa upah/saldo; Kasbon/Pembayaran hanya catatan yang dibuat sendiri (`createdBy === uid`); tanpa sisa kasbon orang; harga kain/m & total Kain Masuk, biaya kain di Lacak Order hanya Admin; peringatan "upah siap dibayar" hanya Admin.
+- Staff: menu & halaman Ringkasan tidak ada (go() mengalihkan) KECUALI petugas dengan izin `ringkasan` (Pengaturan → Petugas Gudang, centang "Lihat Ringkasan"; `bolehRingkasan()`; data lama tanpa izin = tidak); Progres tanpa upah/saldo; Kasbon/Pembayaran hanya catatan yang dibuat sendiri (`createdBy === uid`); tanpa sisa kasbon orang; harga kain/m & total Kain Masuk, biaya kain di Lacak Order hanya Admin; peringatan "upah siap dibayar" hanya Admin.
 - Hitung buta: staff tidak melihat angka stok kain sistem — kotak Stok Kain kosong, Katalog "Ada stok/Stok habis", koreksi kain tanpa "sekarang", daftar opname tanpa sistem/selisih, pesan kain kurang tanpa angka (`cekTersedia` satuan meter).
 
 ## Alur bersambung KETAT (keputusan Owner 22 Des 2026)
