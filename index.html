@@ -2217,13 +2217,20 @@ async function cekTersedia(judul, items, tersedia, satuan = "pcs") {
   const lebih = Object.entries(per).filter(([k,q]) => q > bulat(tersedia[k]) + 0.001).map(([k,q]) => `${k.replace("||meter","").replace("||"," ")}: ${fmtAngka(q)} ${satuan}, tersedia ${fmtAngka(bulat(tersedia[k]))} ${satuan}`);
   if (!lebih.length) return { ok:true };
   const sarankan = satuan === "meter" ? "\n\nKalau kain baru datang dan belum dicatat, minta Admin mencatatnya dulu di 📥 Kain Masuk (dengan nota). Kalau ada salah input sebelumnya, minta Admin memeriksa riwayatnya." : "\n\nPeriksa jumlahnya. Kalau memang benar, minta Admin yang menyimpan.";
+  // Alur bersambung KETAT (keputusan Owner): tahap sebelumnya tidak ada / kurang → tidak bisa disimpan (staff & Admin lain).
+  // Hanya Owner (Pak Adi) boleh tetap menyimpan, dengan alasan — tercatat di data (lebihStok).
+  // Kalau angka sistem memang salah: perbaiki dulu sumbernya (Kain Masuk dengan nota, hapus input yang salah, atau Koreksi Stok).
   if (role !== "admin") {
     // Kain: staff tidak diberi angka stok sistem (hitung buta)
     const isi = satuan === "meter" ? Object.keys(per).filter(k => per[k] > bulat(tersedia[k]) + 0.001).map(k => k.replace("||meter","")).join(", ") + ": stok sistem tidak cukup untuk jumlah ini." : "Melebihi yang tersedia:\n• "+lebih.join("\n• ");
     showAlert(judul, isi+sarankan); return { ok:false }; }
-  const alasan = prompt("Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya:");
-  if (!alasan || !alasan.trim()) return { ok:false };
-  return { ok:true, catatan:{ lebih, alasan:alasan.trim(), oleh:unama||uname||"admin" } };
+  if (isOwner) {
+    const alasan = prompt("Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nAnda Owner dan tetap bisa menyimpan (tercatat). Tulis alasannya:");
+    if (!alasan || !alasan.trim()) return { ok:false };
+    return { ok:true, catatan:{ lebih, alasan:alasan.trim(), oleh:unama||uname||"owner" } };
+  }
+  showAlert(judul, "Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nTahap sebelumnya belum tercatat cukup, jadi tidak bisa disimpan. Perbaiki dulu sumbernya: catat Kain Masuk (dengan nota), periksa/hapus input yang salah di riwayat, atau ajukan Koreksi Stok dengan bukti. Kalau memang benar, minta Pak Adi (Owner) yang menyimpan.");
+  return { ok:false };
 }
 const jumlahkanStok = obj => { const t = {}; Object.values(obj||{}).forEach(m => Object.entries(m||{}).forEach(([k,q]) => { t[k] = (t[k]||0) + (+q||0); })); return t; };
 async function loadPilihAmbil() {
@@ -2428,8 +2435,9 @@ async function rencanaBalik(col, d) {
   }
   if (col === "kain_masuk") {
     const ks = await ambil("stok_kain"), ada = +(ks[d.kain] || 0), m = +d.meter || 0
-    return { ok: true, peringatan: ada < m ? `Stok ${escH(d.kain)} sekarang ${ada} m, kurang dari ${m} m yang ditarik — sebagian kain sudah dipakai, stok akan minus (kelihatan di daftar stok).` : "",
-      stok: [{ doc: "stok_kain", delta: { [d.kain]: -m } }], ringkas: `stok ${d.kain} −${m} m` }
+    if (ada + 0.001 < m && isOwner) return { ok: true, peringatan: `Stok ${d.kain} sekarang ${+ada.toFixed(2)} m, kurang dari ${m} m — kain sudah dipakai, stok akan minus (Anda Owner).`, stok: [{ doc: "stok_kain", delta: { [d.kain]: -m } }], ringkas: `stok ${d.kain} −${m} m` }
+    if (ada + 0.001 < m) return { ok: false, alasanTolak: `Kain ${d.kain} dari catatan ini sudah dipakai (stok sekarang ${+ada.toFixed(2)} m, catatan ini ${m} m). Hapus dulu Pengambilan Kain yang memakainya — atau kalau meternya yang salah, catat ulang Kain Masuk dengan jumlah yang benar.` }
+    return { ok: true, stok: [{ doc: "stok_kain", delta: { [d.kain]: -m } }], ringkas: `stok ${d.kain} −${m} m` }
   }
   if (col === "qc") {
     if (d.status === "menunggu" || d.status === "ditolak") return { ok: true, tanpaStok: true, stok: [] }   // belum mengubah stok
@@ -3925,8 +3933,8 @@ async function submitQC() {
   const salahQC = await cekKuotaQC(pj, items);
   let lebihAntrean = "";
   if (salahQC.length) {
-    if (!langsung) return showAlert("Jumlah QC tidak cocok", "• " + salahQC.join("\n• ") + "\n\nPeriksa jumlah lolos/reject. QC hanya untuk barang yang sudah disetor penjahit.");
-    lebihAntrean = (prompt("Jumlah QC tidak cocok dengan setoran:\n• " + salahQC.join("\n• ") + "\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya:") || "").trim();
+    if (!isOwner) return showAlert("Jumlah QC tidak cocok", "• " + salahQC.join("\n• ") + "\n\nQC hanya untuk barang yang sudah disetor penjahit (Setor Jahitan). Catat setorannya dulu, atau periksa jumlah lolos/reject.");
+    lebihAntrean = (prompt("Jumlah QC tidak cocok dengan setoran:\n• " + salahQC.join("\n• ") + "\n\nAnda Owner dan tetap bisa menyimpan (tercatat). Tulis alasannya:") || "").trim();
     if (!lebihAntrean) return;
   }
   if(!await confirm2(langsung ? "Simpan data QC? Barang lolos langsung masuk stok." : "Kirim hasil QC ke Admin? Stok bertambah setelah Admin menyetujui.")) return;
@@ -3976,7 +3984,7 @@ async function submitKeluar() {
   const cari = (nm, uk) => Object.keys(smCek).find(k => { const [a, b] = k.split("||"); return a.trim().toLowerCase() === String(nm).trim().toLowerCase() && String(b).trim().toUpperCase() === String(uk).trim().toUpperCase() });
   const tidakAda = [];
   items.forEach(it => { const k = cari(it.nama, it.ukuran); if (k) { const [a, b] = k.split("||"); it.nama = a; it.ukuran = b } else tidakAda.push(`${it.nama} ${it.ukuran}`) });
-  if (tidakAda.length && role !== "admin") return showAlert("Barang tidak ada di stok jadi", "• " + tidakAda.join("\n• ") + "\n\nPilih nama & ukuran persis seperti di stok barang jadi.");
+  if (tidakAda.length && !isOwner) return showAlert("Barang tidak ada di stok jadi", "• " + tidakAda.join("\n• ") + "\n\nPilih nama & ukuran persis seperti di stok barang jadi.");
   const cekK = await cekTersedia("Stok barang jadi tidak cukup", items, smCek);
   if (!cekK.ok) return;
   if(!await confirm2("Simpan data keluar?")) return;

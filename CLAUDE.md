@@ -165,3 +165,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - `body.staf` (bukan Admin) → `.uang` disembunyikan (CSS) + isian upah (`.ibu`) disembunyikan. Uang baru di layar → beri class `uang` atau cek `role === "admin"`.
 - Staff: menu & halaman Ringkasan tidak ada (go() mengalihkan); Progres tanpa upah/saldo; Kasbon/Pembayaran hanya catatan yang dibuat sendiri (`createdBy === uid`); tanpa sisa kasbon orang; harga kain/m & total Kain Masuk, biaya kain di Lacak Order hanya Admin; peringatan "upah siap dibayar" hanya Admin.
 - Hitung buta: staff tidak melihat angka stok kain sistem — kotak Stok Kain kosong, Katalog "Ada stok/Stok habis", koreksi kain tanpa "sekarang", daftar opname tanpa sistem/selisih, pesan kain kurang tanpa angka (`cekTersedia` satuan meter).
+
+## Alur bersambung KETAT (keputusan Owner 22 Des 2026)
+- Tahap sebelumnya tidak ada / kurang → TIDAK bisa disimpan: Kain Masuk → Pengambilan Kain (stok kain) → Setor Guntingan (kain dipegang operator) → Ambil Jahitan (stok guntingan) → Setor Jahitan (bahan dipegang penjahit) → QC (antrean setoran) → Stok Keluar (stok jadi). Berlaku untuk staff DAN Admin.
+- Hanya Owner (`isOwner` = portal role 'owner', Pak Adi) boleh tetap menyimpan dengan alasan (`lebihStok` / `lebihAntrean`), juga menghapus Kain Masuk yang kainnya sudah terpakai (stok minus + peringatan). Selain Owner: perbaiki sumbernya (Kain Masuk + nota, hapus input salah, Koreksi Stok).
