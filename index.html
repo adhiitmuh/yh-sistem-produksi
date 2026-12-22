@@ -345,6 +345,9 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 .lg-title{color:#282828}.lg-sub{color:rgba(3,69,67,.55)}
 .lg-btn{background:#034543;color:#FFFBD5;border-radius:999px;box-shadow:none}
 .lg-btn:hover{background:#023432;box-shadow:none}
+/* Staff (bukan Admin) tidak melihat uang: upah, saldo, kasbon orang lain, harga kain */
+.staf .uang{display:none!important}
+.staf .fg:has(> .ibu){display:none!important}
 </style>
 </head>
 <body>
@@ -391,7 +394,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="nt" onclick="go('qc')" id="t-qc">✅ QC & Finishing</div>
     <div class="nt" onclick="go('stok')" id="t-stok">📊 Stok</div>
     <div class="nt" onclick="go('keluar')" id="t-keluar">📤 Stok Keluar</div>
-    <div class="nt" onclick="go('ringkasan')" id="t-ringkasan">📈 Ringkasan</div>
+    <div class="nt hanya-admin" onclick="go('ringkasan')" id="t-ringkasan" style="display:none">📈 Ringkasan</div>
     <div class="nt" onclick="go('riwayat')" id="t-riwayat">📋 Riwayat</div>
     <div class="nt" onclick="go('alihtgas')" id="t-alihtgas">🔄 Alih Tugas</div>
     <div class="nt" onclick="go('lacak')" id="t-lacak">🧭 Lacak Order</div>
@@ -576,7 +579,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="sb">
       <div><div class="sil">Total Pcs</div><div class="siv" style="color:var(--g)" id="g-tp">0</div></div>
       <div><div class="sil">Total Lembar</div><div class="siv" style="color:var(--g)" id="g-tl">0</div></div>
-      <div><div class="sil">Total Upah</div><div class="siv" style="color:var(--a)" id="g-tu">Rp 0</div></div>
+      <div class="uang"><div class="sil">Total Upah</div><div class="siv" style="color:var(--a)" id="g-tu">Rp 0</div></div>
     </div>
     <div class="fg" style="margin-bottom:10px"><label>Keterangan</label><textarea id="g-ket" placeholder="Opsional..."></textarea></div>
     <div style="font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">📸 Foto Bukti</div>
@@ -609,7 +612,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <button class="btn btgh hanya-admin" onclick="addAmbilBlock(event)">+ Tambah Item Manual (Admin)</button>
     <div class="sb">
       <div><div class="sil">Total Pcs</div><div class="siv" style="color:var(--p)" id="a-tp">0</div></div>
-      <div><div class="sil">Est. Upah</div><div class="siv" style="color:var(--p)" id="a-tu">Rp 0</div></div>
+      <div class="uang"><div class="sil">Est. Upah</div><div class="siv" style="color:var(--p)" id="a-tu">Rp 0</div></div>
     </div>
     <div class="fg" style="margin-bottom:10px"><label>Keterangan</label><textarea id="a-ket" placeholder="Opsional..."></textarea></div>
     <div style="font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">📸 Foto Bukti</div>
@@ -641,7 +644,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <button class="btn btgh hanya-admin" onclick="addJahitBlock(event)">+ Tambah Item Manual (Admin)</button>
     <div class="sb">
       <div><div class="sil">Total Pcs</div><div class="siv" style="color:var(--a)" id="j-tp">0</div></div>
-      <div><div class="sil">Total Upah</div><div class="siv" style="color:var(--a)" id="j-tu">Rp 0</div></div>
+      <div class="uang"><div class="sil">Total Upah</div><div class="siv" style="color:var(--a)" id="j-tu">Rp 0</div></div>
     </div>
     <div class="fg" style="margin-bottom:10px"><label>Keterangan</label><textarea id="j-ket" placeholder="Opsional..."></textarea></div>
     <div style="font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">📸 Foto Bukti</div>
@@ -799,7 +802,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="sc"><div class="scl">Setor Jahitan</div><div class="scv" style="color:var(--a)" id="st-j">0</div></div>
     <div class="sc"><div class="scl">Setor Guntingan</div><div class="scv" style="color:var(--g)" id="st-g">0</div></div>
     <div class="sc"><div class="scl">Pengambilan</div><div class="scv" style="color:var(--p)" id="st-a">0</div></div>
-    <div class="sc"><div class="scl">Total Upah Hari Ini</div><div class="scv" style="color:var(--a);font-size:12px;padding-top:2px" id="st-u">Rp 0</div></div>
+    <div class="sc uang"><div class="scl">Total Upah Hari Ini</div><div class="scv" style="color:var(--a);font-size:12px;padding-top:2px" id="st-u">Rp 0</div></div>
   </div>
   <div class="frow">
     <input type="date" id="f-tgl" onchange="loadRiwayat()" title="Satu tanggal (kosongkan untuk semua)">
@@ -1531,6 +1534,7 @@ function applyRole() {
   const bfc = document.getElementById("backfill-card");
   if (bfc) bfc.style.display = isAdmin ? "block" : "none";
   document.querySelectorAll(".hanya-admin").forEach(el => { el.style.display = isAdmin ? "" : "none"; });
+  document.body.classList.toggle("staf", !isAdmin);   // sembunyikan uang (.uang) & isian upah untuk staff
   const gmIn = document.getElementById("g-meter"); if (gmIn) gmIn.readOnly = !isAdmin;
   const kuL = document.getElementById("km-usul-link"); if (kuL) kuL.textContent = isAdmin ? "+ Tambah nama kain baru" : "+ Kain belum ada? Usulkan nama kain baru";
   if (typeof settings !== "undefined" && settings) terapkanGudang();   // penggunting tidak bisa mengisi meter sendiri
@@ -1770,7 +1774,7 @@ async function delItem(i) {
 const VALID_PAGES = ["kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
 function go(name) {
   // Pengaturan (daftar item & upah, penjahit, petugas gudang) dan Dashboard Modal hanya untuk Admin
-  if ((name === "setting" || name === "modal") && role !== "admin") name = "kain-masuk";
+  if ((name === "setting" || name === "modal" || name === "ringkasan") && role !== "admin") name = "kain-masuk";   // Ringkasan = upah & saldo semua orang → Admin
   document.querySelectorAll(".sec").forEach(s => s.classList.remove("active"));
   document.querySelectorAll(".nt").forEach(t => t.classList.remove("active"));
   document.getElementById("s-"+name).classList.add("active");
@@ -1904,7 +1908,7 @@ function calcJ() {
   document.querySelectorAll("#j-blocks .iblock").forEach(b=>{
     const up=parseRpIn(b.querySelector(".ibu")?.value), pc=totUK(b); p+=pc; u+=pc*up;
     const te=document.getElementById("ibt-"+b.id.replace("ib-",""));
-    if(te) te.textContent=pc>0?pc+" pcs × Rp "+fmt(up)+" = Rp "+fmt(pc*up):"";
+    if(te) te.textContent=pc>0?(role==="admin"?pc+" pcs × Rp "+fmt(up)+" = Rp "+fmt(pc*up):pc+" pcs"):"";
   });
   document.getElementById("j-tp").textContent=p;
   document.getElementById("j-tu").textContent="Rp "+fmt(u);
@@ -1915,7 +1919,7 @@ function calcG() {
     const pc=totUK(b),lm=+b.querySelector(".ibl")?.value||0,up=parseRpIn(b.querySelector(".ibu")?.value);
     p+=pc; l+=lm; u+=pc*up;
     const te=document.getElementById("ibt-"+b.id.replace("ib-",""));
-    if(te) te.textContent=pc>0?pc+" pcs, "+lm+" lembar"+(up?" × Rp "+fmt(up)+" = Rp "+fmt(pc*up):""):"";
+    if(te) te.textContent=pc>0?pc+" pcs, "+lm+" lembar"+(up&&role==="admin"?" × Rp "+fmt(up)+" = Rp "+fmt(pc*up):""):"";
   });
   document.getElementById("g-tp").textContent=p;
   document.getElementById("g-tl").textContent=l;
@@ -1940,7 +1944,7 @@ function calcA() {
   document.querySelectorAll("#a-blocks .iblock").forEach(b=>{
     const up=parseRpIn(b.querySelector(".ibu")?.value),pc=totUK(b); p+=pc; u+=pc*up;
     const te=document.getElementById("ibt-"+b.id.replace("ib-",""));
-    if(te){te.style.color="var(--p)";te.textContent=pc>0?pc+" pcs × Rp "+fmt(up)+" = Rp "+fmt(pc*up):"";}
+    if(te){te.style.color="var(--p)";te.textContent=pc>0?(role==="admin"?pc+" pcs × Rp "+fmt(up)+" = Rp "+fmt(pc*up):pc+" pcs"):"";}
   });
   document.getElementById("a-tp").textContent=p;
   document.getElementById("a-tu").textContent="Rp "+fmt(u);
@@ -2116,7 +2120,7 @@ async function submitJahit() {
   const ok = await new Promise(resolve=>{
     showConfirm("Konfirmasi Setoran Jahitan",[
       {label:"Penjahit",val:pj},{label:"Total Item",val:it.length+" item, "+tp+" pcs"},
-      {label:"Total Upah",val:"Rp "+fmt(tu)}
+      {label:"Total Upah",val:role==="admin"?"Rp "+fmt(tu):""}
     ],()=>resolve(true),"🪡");
     cfmRejectCallback=()=>resolve(false);
   });
@@ -2213,7 +2217,10 @@ async function cekTersedia(judul, items, tersedia, satuan = "pcs") {
   const lebih = Object.entries(per).filter(([k,q]) => q > bulat(tersedia[k]) + 0.001).map(([k,q]) => `${k.replace("||meter","").replace("||"," ")}: ${fmtAngka(q)} ${satuan}, tersedia ${fmtAngka(bulat(tersedia[k]))} ${satuan}`);
   if (!lebih.length) return { ok:true };
   const sarankan = satuan === "meter" ? "\n\nKalau kain baru datang dan belum dicatat, minta Admin mencatatnya dulu di 📥 Kain Masuk (dengan nota). Kalau ada salah input sebelumnya, minta Admin memeriksa riwayatnya." : "\n\nPeriksa jumlahnya. Kalau memang benar, minta Admin yang menyimpan.";
-  if (role !== "admin") { showAlert(judul, "Melebihi yang tersedia:\n• "+lebih.join("\n• ")+sarankan); return { ok:false }; }
+  if (role !== "admin") {
+    // Kain: staff tidak diberi angka stok sistem (hitung buta)
+    const isi = satuan === "meter" ? Object.keys(per).filter(k => per[k] > bulat(tersedia[k]) + 0.001).map(k => k.replace("||meter","")).join(", ") + ": stok sistem tidak cukup untuk jumlah ini." : "Melebihi yang tersedia:\n• "+lebih.join("\n• ");
+    showAlert(judul, isi+sarankan); return { ok:false }; }
   const alasan = prompt("Melebihi yang tersedia:\n• "+lebih.join("\n• ")+"\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya:");
   if (!alasan || !alasan.trim()) return { ok:false };
   return { ok:true, catatan:{ lebih, alasan:alasan.trim(), oleh:unama||uname||"admin" } };
@@ -2728,7 +2735,7 @@ async function loadLacak() {
       <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><b>${escH(o.orderNumber)}</b> · ${escH(o.customerName)} <span style="color:var(--t2)">· ${o.items.map(i => escH(i.name)).join(", ")} · ${t} pcs</span></div>
         <div>${sisaHari === null ? "" : sisaHari < 0 ? `<span style="color:var(--r);font-weight:800">Lewat target ${-sisaHari} hari</span>` : `<span style="color:${sisaHari <= 3 ? "#d97706" : "var(--t2)"};font-weight:700">Target ${fmtTgl(o.dueDate)} (${sisaHari} hari)</span>`}</div></div>
       <div style="height:6px;background:var(--b);border-radius:4px;margin:7px 0;overflow:hidden"><div style="height:100%;width:${pct}%;background:var(--g)"></div></div>
-      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${beli[o.id] ? `<span class="tag">🧵 Kain dibeli: <b>${beli[o.id].m} m</b>${beli[o.id].rp ? " · Rp " + fmt(beli[o.id].rp) : ""}</span>` : ""}${tahap.map(([k,l]) => `<span class="tag">${l}: <b>${x[k]}</b>${t ? "/" + t : ""}</span>`).join("")} ${tanda}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">${beli[o.id] ? `<span class="tag">🧵 Kain dibeli: <b>${beli[o.id].m} m</b>${beli[o.id].rp && role === "admin" ? " · Rp " + fmt(beli[o.id].rp) : ""}</span>` : ""}${tahap.map(([k,l]) => `<span class="tag">${l}: <b>${x[k]}</b>${t ? "/" + t : ""}</span>`).join("")} ${tanda}</div>
     </div>`;
   }).join("") : '<div class="empty">Belum ada order Konveksi yang berjalan di Custom Order (atau gagal dimuat).</div>';
 }
@@ -2755,7 +2762,7 @@ function ksIsiBarang() {
   const j = document.getElementById("ks-jenis").value, peta = ksPeta();
   let kunci = Object.keys(peta).sort();
   if (j === "kain") kunci = [...new Set([...(settings.kain || []).map(k => k.nama), ...kunci])].sort();
-  document.getElementById("ks-barang").innerHTML = '<option value="">— Pilih —</option>' + kunci.map(k => `<option value="${escH(k)}">${escH(k.replace("||", " · "))} (sekarang ${peta[k] || 0})</option>`).join("") + (j && j !== "kain" && (j !== "jadi" || isOwner) ? '<option value="__baru">➕ Item lain…</option>' : "");
+  document.getElementById("ks-barang").innerHTML = '<option value="">— Pilih —</option>' + kunci.map(k => `<option value="${escH(k)}">${escH(k.replace("||", " · "))}${j === "kain" && role !== "admin" ? "" : ` (sekarang ${peta[k] || 0})`}</option>`).join("") + (j && j !== "kain" && (j !== "jadi" || isOwner) ? '<option value="__baru">➕ Item lain…</option>' : "");
   ksTampil();
 }
 function ksKunci() {
@@ -2766,7 +2773,7 @@ function ksKunci() {
 }
 function ksTampil() {
   document.getElementById("ks-baru-wrap").style.display = document.getElementById("ks-barang").value === "__baru" ? "" : "none";
-  const k = ksKunci(); document.getElementById("ks-skrg").textContent = k ? (ksPeta()[k] || 0) : "—";
+  const k = ksKunci(); document.getElementById("ks-skrg").textContent = k ? (document.getElementById("ks-jenis").value === "kain" && role !== "admin" ? "(hitung fisik — angka sistem dicek Admin)" : (ksPeta()[k] || 0)) : "—";
 }
 // Koreksi stok: Owner (Pak Adi) langsung simpan; selain Owner (Admin lain / CS / staff) → usulan + foto bukti → disetujui Owner.
 const ksBolehLangsung = () => isOwner;
@@ -2997,7 +3004,7 @@ function renderKatalog() {
       <div style="height:54px;background:${escH(x.v.hex || "#ccc")}"></div>
       <div style="padding:5px 7px;font-size:11px;line-height:1.35">
         <b style="font-size:12px">${escH(x.v.kode)}</b>${x.v.adaFoto ? " 📷" : ""}<div style="color:var(--t2);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(x.j.nama)}${x.v.ket ? " · " + escH(x.v.ket) : ""}</div>
-        <div style="font-size:10px;font-weight:700;color:${x.stok > 0 ? "var(--g)" : "var(--t2)"}">${x.stok > 0 ? "Stok " + (+x.stok.toFixed(2)) + " m" : "Stok 0"}</div></div></div>`).join("")
+        <div style="font-size:10px;font-weight:700;color:${x.stok > 0 ? "var(--g)" : "var(--t2)"}">${x.stok > 0 ? (role === "admin" ? "Stok " + (+x.stok.toFixed(2)) + " m" : "Ada stok") : "Stok habis"}</div></div></div>`).join("")
 }
 async function detailWarna(i, k, pilih) {
   const j = katalog.jenis[i], v = j?.varian?.[k]; if (!v) return
@@ -3010,7 +3017,7 @@ async function detailWarna(i, k, pilih) {
     <div style="padding:14px">
       <div style="font-size:20px;font-weight:800">${escH(v.kode)} <span style="font-size:13px;font-weight:600;color:var(--t2)">${escH(j.nama)}</span></div>
       ${v.ket ? `<div style="font-size:13px;color:var(--r);font-weight:700">${escH(v.ket)}</div>` : ""}
-      <div style="font-size:12px;margin:6px 0">Nama di stok: <b>${escH(nama)}</b> · Stok: <b style="color:${stok > 0 ? "var(--g)" : "var(--t2)"}">${+stok.toFixed(2)} m</b></div>
+      <div style="font-size:12px;margin:6px 0">Nama di stok: <b>${escH(nama)}</b> · Stok: <b style="color:${stok > 0 ? "var(--g)" : "var(--t2)"}">${role === "admin" ? +stok.toFixed(2) + " m" : (stok > 0 ? "ada" : "habis")}</b></div>
       ${pilih ? `<button class="btn btg" id="dw-pilih" style="width:100%;margin:6px 0">✓ Pakai kain ini</button>` : ""}
       ${!pilih ? `<button class="btn btg" id="dw-masuk" style="width:100%;margin:6px 0;padding:10px">➕ Input stok masuk kain ini</button>` : ""}
       ${boleh ? `<div style="border-top:1px solid var(--b);margin-top:10px;padding-top:10px;display:grid;gap:8px">
@@ -3322,7 +3329,7 @@ async function loadOpname() {
   el.innerHTML = (telat.length ? `<div style="font-size:12px;color:var(--r);margin-bottom:8px">⚠ Belum dihitung &gt; 7 hari: ${telat.map(k => { const w = warnaKain(k); return (w ? kotakWarna(w.v.hex) : "") + escH(k) }).join(", ")}</div>` : `<div style="font-size:12px;color:var(--g);margin-bottom:8px">✓ Semua kain sudah dihitung dalam 7 hari terakhir</div>`)
     + (menunggu.length ? `<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;margin-bottom:4px">Menunggu persetujuan Admin (${menunggu.length})</div>` + menunggu.map(o => { const w = warnaKain(o.kain), sel = +(o.hitung - o.sistem).toFixed(2)
       return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
-        <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b>${o.dugaMasukTerlewat ? ` <span style="color:#f59e0b;font-weight:700">· staff: ada kain datang belum dicatat</span>` : ""} · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b><br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
+        <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b>${o.dugaMasukTerlewat ? ` <span style="color:#f59e0b;font-weight:700">· staff: ada kain datang belum dicatat</span>` : ""}${role === "admin" ? ` · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b>` : ""}<br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
         ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${escH(o.kain)}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
 }
 function opInfo() {
@@ -3630,7 +3637,7 @@ async function submitGunting() {
   const ok = await new Promise(resolve=>{
     showConfirm("Konfirmasi Setoran Guntingan",[
       {label:"Operator",val:op},{label:"Total Item",val:it.length+" item, "+tp+" pcs"},
-      {label:"Total Upah",val:"Rp "+fmt(tu)}
+      {label:"Total Upah",val:role==="admin"?"Rp "+fmt(tu):""}
     ],()=>resolve(true),"✂️");
     cfmRejectCallback=()=>resolve(false);
   });
@@ -4032,7 +4039,7 @@ async function submitBayar() {
   try { const tx = (await fsAll("transaksi")).filter(d => d.orang === pj), kb = (await fsAll("kasbon")).filter(d => d.penjahit === pj), byr = (await fsAll("pembayaran")).filter(d => d.penjahit === pj)
     const potong = (await fsAll("potongan_upah")).filter(d => d.penjahit === pj).reduce((t,d)=>t+(+d.jumlah||0),0)
     const siap = tx.reduce((t,d)=>t+upahTx(d),0) - byr.filter(d => d.status !== "ditolak").reduce((t,d)=>t+(+d.jumlah||0)+(+d.potong_kasbon||0),0) - potong, tunggu = tx.reduce((t,d)=>t+(d._upahMenunggu||0),0)
-    if (total > siap && !await confirm2(`⚠️ Upah ${pj} yang sudah lolos QC & belum dibayar: ${fmtRp(Math.max(0,siap))}.\nYang dibayar sekarang: ${fmtRp(total)} (lebih ${fmtRp(total-Math.max(0,siap))}).${tunggu?`\n${fmtRp(tunggu)} masih menunggu QC.`:""}\n\nTetap simpan?`)) return } catch (e) {}
+    if (role === "admin" && total > siap && !await confirm2(`⚠️ Upah ${pj} yang sudah lolos QC & belum dibayar: ${fmtRp(Math.max(0,siap))}.\nYang dibayar sekarang: ${fmtRp(total)} (lebih ${fmtRp(total-Math.max(0,siap))}).${tunggu?`\n${fmtRp(tunggu)} masih menunggu QC.`:""}\n\nTetap simpan?`)) return } catch (e) {}
   try { const semua = await fsAll("pembayaran")
     const sama = semua.filter(d => d.penjahit === pj && d.status !== "ditolak" && (+d.jumlah||0) === jml && (+d.potong_kasbon||0) === pk && Math.abs(new Date(d.tanggal) - new Date(tgl)) <= 3 * 864e5)
     if (sama.length && !await confirm2(`⚠️ Sepertinya pembayaran ini SUDAH dicatat:\n${sama.map(d => `• ${fmtTgl(d.tanggal)} ${fmtRp((+d.jumlah||0)+(+d.potong_kasbon||0))} (${d.status === "pending" ? "menunggu verifikasi" : "terverifikasi"}) oleh ${d.createdByNama || "-"}`).join("\n")}\n\nTetap simpan sebagai pembayaran BARU?`)) return
@@ -4082,7 +4089,7 @@ async function tolakBayar(id) {
 async function showKasbonInfo() {
   const pj = document.getElementById("by-pjt").value;
   const box = document.getElementById("by-kbinfo");
-  if(!pj) { box.style.display="none"; return; }
+  if(!pj || role !== "admin") { box.style.display="none"; return; }   // sisa kasbon orang = data uang (Admin)
   const [kbDocs, byDocs] = await Promise.all([fsAll("kasbon"), fsAll("pembayaran")]);
   const sisa = (hitungSaldo([], kbDocs, byDocs, [])[pj] || {}).kasbon || 0;
   box.textContent = sisa>0 ? `💰 Sisa kasbon ${pj}: Rp${sisa.toLocaleString("id")}` : `✅ ${pj} tidak punya kasbon aktif`;
@@ -4152,7 +4159,7 @@ async function loadKeluarHist() {
     </div>`);
 }
 async function loadKasbonHist() {
-  const docs = await fsAll("kasbon");
+  const docs = (await fsAll("kasbon")).filter(d => role === "admin" || d.createdBy === uid);   // staff: hanya catatan sendiri
   const lbl = d => d.status === "pending" ? '<span style="font-size:10px;background:var(--adim);color:var(--a);padding:2px 8px;border-radius:20px;font-weight:800">⏳ MENUNGGU VERIFIKASI</span>'
     : d.status === "ditolak" ? `<span style="font-size:10px;color:var(--r);font-weight:800">✕ DITOLAK${d.alasanTolak ? " — " + escH(d.alasanTolak) : ""}</span>` : ""
   renderHistList("kb-list","",docs,d=>`
@@ -4174,7 +4181,7 @@ async function putusKasbon(id, setuju) {
   toast(setuju ? "✓ Kasbon diverifikasi" : "Kasbon ditolak"); loadKasbonHist(); loadRingkasan();
 }
 async function loadBayarHist() {
-  const docs = await fsAll("pembayaran");
+  const docs = (await fsAll("pembayaran")).filter(d => role === "admin" || d.createdBy === uid);   // staff: hanya catatan sendiri
   const pending = docs.filter(d=>d.status==="pending");
   const verified = docs.filter(d=>d.status!=="pending"); // status===verified atau undefined (data lama)
   const isAdmin = role==="admin";
@@ -4251,7 +4258,7 @@ async function loadRiwayat() {
       <div><span>Setor Jahitan</span><b>${by("jahit").length}×</b><span>${by("jahit").reduce((s,d)=>s+pcs(d),0)} pcs</span></div>
       <div><span>Setor Guntingan</span><b>${by("gunting").length}×</b><span>${by("gunting").reduce((s,d)=>s+pcs(d),0)} pcs</span></div>
       <div><span>Ambil Jahitan</span><b>${by("ambil").length}×</b><span>${by("ambil").reduce((s,d)=>s+pcs(d),0)} pcs</span></div>
-      <div><span>Total Upah</span><b>${fmtRp(upah)}</b><span>${docs.length} transaksi</span></div>`;
+      <div class="uang"><span>Total Upah</span><b>${fmtRp(upah)}</b><span>${docs.length} transaksi</span></div>`;
     orgEl.style.display = "";
   } else orgEl.style.display = "none";
   const el = document.getElementById("rw-body");
@@ -4268,7 +4275,7 @@ async function loadRiwayat() {
     return `<div class="card">
       <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${typeLbl} — <b>${escH(who)}</b>${d.order?" ["+escH(d.order)+"]":""}</div>
       <div>${itemsBadge(d.items)}</div>
-      ${d.type==="ambil"&&d._ambilBaru?`<div class="ket">Tanda ambil — upah dihitung saat Setor Jahitan${perkiraanAmbil(d)?` (perkiraan ${fmtRp(perkiraanAmbil(d))})`:""}</div>`:d.type==="ambil"?(perkiraanAmbil(d)?`<div class="ket">Upah: ${fmtRp(upahTx(d))}${d._upahDobel>0?` <span style="color:var(--r)">(${fmtRp(perkiraanAmbil(d))} − ${fmtRp(Math.round(d._upahDobel))} sudah dicatat di Setor Jahitan)</span>`:""}</div>`:""):d.totalUpah!=null?`<div class="ket">Upah: ${fmtRp(d.totalUpah)}</div>`:""}
+      ${d.type==="ambil"&&d._ambilBaru?`<div class="ket uang">Tanda ambil — upah dihitung saat Setor Jahitan${perkiraanAmbil(d)?` (perkiraan ${fmtRp(perkiraanAmbil(d))})`:""}</div>`:d.type==="ambil"?(perkiraanAmbil(d)?`<div class="ket uang">Upah: ${fmtRp(upahTx(d))}${d._upahDobel>0?` <span style="color:var(--r)">(${fmtRp(perkiraanAmbil(d))} − ${fmtRp(Math.round(d._upahDobel))} sudah dicatat di Setor Jahitan)</span>`:""}</div>`:""):d.totalUpah!=null?`<div class="ket uang">Upah: ${fmtRp(d.totalUpah)}</div>`:""}
       ${fotoThumb(d.fotos)}
       ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       ${actions}
@@ -4319,6 +4326,7 @@ function switchRingTab(tab) {
 }
 let ringData = {};
 async function loadRingkasan() {
+  if (role !== "admin") return;
   const [txDocs, kbDocs, byDocs, ptDocs] = await Promise.all([fsAll("transaksi"),fsAll("kasbon"),fsAll("pembayaran"),fsAll("potongan_upah")]);
   const saldo = hitungSaldo(txDocs, kbDocs, byDocs, ptDocs);
   const map = {};
@@ -4712,6 +4720,7 @@ async function loadStokKain() {
   await muatKatalog().catch(() => {})
   const data = (await db.collection("config").doc("stok_kain").get()).data()||{};
   const el = document.getElementById("stok-kain-wrap"); if(!el) return;
+  if (role !== "admin") { el.innerHTML = ""; return; }   // hitung buta: angka stok kain hanya Admin
   const keys = Object.keys(data).filter(k=>data[k]>0).sort();
   if(!keys.length){el.innerHTML='';return;}
   el.innerHTML = `<div class="card" style="margin-bottom:0"><div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Stok Kain</div><div style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>{const w=warnaKain(k);return `<span class="tag" title="${w?escH((w.v.ket||"")+" "+w.j.nama):""}">${w?kotakWarna(w.v.hex):""}${escH(k)}: <b>${+(+data[k]).toFixed(2)}m</b></span>`}).join("")}</div>${keys.some(k=>!warnaKain(k))?`<div style="font-size:11px;color:var(--t2);margin-top:6px">Kain tanpa kotak warna = nama lama (belum per kode warna). Untuk memindahkannya ke per warna: hitung fisik per kode warna di 📏 Hitung Stok Kain (pilih dari katalog), lalu hitung nama lama itu = 0.</div>`:""}</div>`;
@@ -4794,11 +4803,11 @@ async function loadProgress() {
       <div class="sgrid">
         <div class="sc"><div class="scl">Pegang</div><div class="scv" style="color:var(--p)">${totalHolding}</div></div>
         <div class="sc"><div class="scl">Setor</div><div class="scv" style="color:var(--g)">${totalSetor}</div></div>
-        <div class="sc"><div class="scl">Upah</div><div class="scv" style="color:var(--a);font-size:11px">${fmtRp(totalUpah)}</div></div>
-        <div class="sc"><div class="scl">Saldo</div><div class="scv" style="color:${saldo>=0?"var(--g)":"var(--r)"};font-size:11px">${fmtRp(saldo)}</div></div>
+        <div class="sc uang"><div class="scl">Upah</div><div class="scv" style="color:var(--a);font-size:11px">${fmtRp(totalUpah)}</div></div>
+        <div class="sc uang"><div class="scl">Saldo</div><div class="scv" style="color:${saldo>=0?"var(--g)":"var(--r)"};font-size:11px">${fmtRp(saldo)}</div></div>
       </div>
-      ${potongan.length?`<div style="margin-top:8px;font-size:11px;color:var(--r)">${potongan.map(d=>`✂️ Potongan retur: ${d.pcs} pcs ${escH(d.nama)} ${escH(d.ukuran||"")} (${escH(d.alasan||"afkir")}) − ${fmtRp(d.jumlah)}`).join("<br>")}</div>`:""}
-      ${upahTunggu?`<div style="margin-top:8px;font-size:11px;color:#c2410c;font-weight:700">⏳ ${pcsTunggu} pcs sudah disetor, menunggu QC — upah ${fmtRp(upahTunggu)} belum bisa dibayar</div>`:""}
+      ${potongan.length?`<div class="uang" style="margin-top:8px;font-size:11px;color:var(--r)">${potongan.map(d=>`✂️ Potongan retur: ${d.pcs} pcs ${escH(d.nama)} ${escH(d.ukuran||"")} (${escH(d.alasan||"afkir")}) − ${fmtRp(d.jumlah)}`).join("<br>")}</div>`:""}
+      ${upahTunggu?`<div style="margin-top:8px;font-size:11px;color:#c2410c;font-weight:700">⏳ ${pcsTunggu} pcs sudah disetor, menunggu QC<span class="uang"> — upah ${fmtRp(upahTunggu)} belum bisa dibayar</span></div>`:""}
       ${holding.length?`<div style="margin-top:8px;font-size:11px;color:var(--t2)">Bahan dipegang: ${holding.map(k=>`${escH(k.replace("||"," "))}: ${pjStok[k]}`).join(" · ")}</div>`:""}
     </div>`;
   }).join("");
@@ -4931,7 +4940,7 @@ async function loadKainMasukHist() {
   renderHistList("km-hist","km-cnt",docs,d=>`
     <div class="card">
       <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${(w => w ? kotakWarna(w.v.hex, 13) : "")(warnaKain(d.kain))}<b>${escH(d.kain)}</b>${(w => w && w.v.ket ? ` <span style="color:var(--r);font-size:11px;font-weight:700">${escH(w.v.ket)}</span>` : "")(warnaKain(d.kain))} — ${d.meter}m${d.supplier?" dari "+escH(d.supplier):""}</div>
-      <div style="font-size:11px;color:var(--t2);margin-top:3px">${d.order?(d.order==="STOK"?"📦 Stok umum":"Untuk order <b>"+escH(d.order)+"</b>"):"Order belum dicatat"}${d.hargaMeter?" · Rp "+fmt(d.hargaMeter)+"/m = <b>Rp "+fmt(d.totalHarga||0)+"</b>":""}</div>
+      <div style="font-size:11px;color:var(--t2);margin-top:3px">${d.order?(d.order==="STOK"?"📦 Stok umum":"Untuk order <b>"+escH(d.order)+"</b>"):"Order belum dicatat"}${d.hargaMeter&&role==="admin"?" · Rp "+fmt(d.hargaMeter)+"/m = <b>Rp "+fmt(d.totalHarga||0)+"</b>":""}</div>
       ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       <div style="font-size:12px;margin-top:5px">${d.nota ? `🧾 <a href="javascript:void(0)" onclick="lihatNota('${d._id}')" style="color:var(--bl);font-weight:700">Nota ${escH(d.notaNo || "")}</a>` : `<span style="color:var(--r);font-weight:700">⚠️ Belum ada nota${d.notaMenyusul ? " (menyusul: " + escH(d.notaMenyusul) + ")" : ""}</span>`}${gandaId.has(d._id) ? ` <span style="color:#f59e0b;font-weight:700">· 🔁 kemungkinan nota ganda</span>` : ""}${d.notaGandaAlasan ? ` <span style="color:var(--t2)">· disimpan Admin: ${escH(d.notaGandaAlasan)}</span>` : ""}
         ${(d.notaRiwayat || []).length ? `<span style="color:var(--t2)"> · ${d.notaRiwayat.map(r => `${r.aksi === "ganti" ? "diganti" : "diunggah"} ${escH(r.oleh || "")} ${String(r.at || "").slice(0, 10)}`).join(", ")}</span>` : ""}

@@ -160,3 +160,8 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Semua teks dari input staff yang masuk HTML (innerHTML, `confirm2`, `showConfirm`) wajib `escH(...)`. `toast`/`showAlert` memakai textContent (tanpa escH). Foto di `fotoThumb` hanya `data:image/` atau `https://`.
 - Fungsi khusus Admin mengecek `role` sendiri (jangan hanya disembunyikan di menu). Logout juga `firebase.auth().signOut()` (sesi data YH).
 - Rules Firestore YH masih TERBUKA sampai `YH_SERVICE_ACCOUNT_KEY` ada di Worker; rencana kunci: tulis stok/approval lewat Worker, rules per koleksi (lihat audit 22 Des 2026).
+
+## Staff tidak melihat uang & hitung kain buta (keputusan Owner 22 Des 2026)
+- `body.staf` (bukan Admin) → `.uang` disembunyikan (CSS) + isian upah (`.ibu`) disembunyikan. Uang baru di layar → beri class `uang` atau cek `role === "admin"`.
+- Staff: menu & halaman Ringkasan tidak ada (go() mengalihkan); Progres tanpa upah/saldo; Kasbon/Pembayaran hanya catatan yang dibuat sendiri (`createdBy === uid`); tanpa sisa kasbon orang; harga kain/m & total Kain Masuk, biaya kain di Lacak Order hanya Admin; peringatan "upah siap dibayar" hanya Admin.
+- Hitung buta: staff tidak melihat angka stok kain sistem — kotak Stok Kain kosong, Katalog "Ada stok/Stok habis", koreksi kain tanpa "sekarang", daftar opname tanpa sistem/selisih, pesan kain kurang tanpa angka (`cekTersedia` satuan meter).
