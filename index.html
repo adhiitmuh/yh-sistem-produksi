@@ -1278,6 +1278,24 @@ async function fsAdd(col, data) {
   });
   return ref.id;
 }
+// ── STOK ATOMIK ────────────────────────────────────────────────────────────────
+// Perubahan stok memakai increment (tidak membaca-lalu-menimpa seluruh dokumen), dan catatan transaksi +
+// semua perubahan stoknya disimpan dalam SATU batch: berhasil semua atau gagal semua. Dua orang menyimpan
+// bersamaan tidak saling menghapus, dan potongan stok dari Custom Order (Worker) tidak tertimpa.
+const incStok = n => firebase.firestore.FieldValue.increment(+n)
+function isiDelta(delta) { const o = {}; Object.entries(delta || {}).forEach(([k, n]) => { if (+n) o[k] = incStok(+n) }); return o }
+const deltaItems = (items, tanda, field = "pcs") => { const d = {}; (items || []).forEach(i => { const k = `${i.nama}||${i.ukuran}`; d[k] = (d[k] || 0) + tanda * (+i[field] || 0) }); return d }
+async function simpanAtomik({ tambah = [], ubah = [], hapus = [], stok = [] }) {
+  const b = db.batch(), ids = []
+  ;(Array.isArray(tambah) ? tambah : [tambah]).filter(Boolean).forEach(t => { const ref = t.id ? db.collection(t.col).doc(t.id) : db.collection(t.col).doc(); ids.push(ref.id)
+    b.set(ref, { ...t.data, createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: uid || "", createdByNama: unama || uname || "" }) })
+  ubah.forEach(u => b.update(db.collection(u.col).doc(u.id), u.data))
+  hapus.forEach(h => b.delete(db.collection(h.col).doc(h.id)))
+  stok.forEach(x => { const isi = isiDelta(x.delta); if (!Object.keys(isi).length) return; b.set(db.collection("config").doc(x.doc), x.pemegang ? { [x.pemegang]: isi } : isi, { merge: true }) })
+  await b.commit()
+  return ids[0] || null
+}
+
 async function fsDel(col, docId) {
   await db.collection(col).doc(docId).delete();
 }
@@ -2059,18 +2077,11 @@ async function submitJahit() {
   const origTxt = btn ? btn.textContent : "";
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Menyimpan..."; }
   try {
-    // Cek stok jahitan penjahit
-    const sj = (await fsGet("config","stok_jahitan")) || {};
-    const pjStok = sj[pj] || {};
     const fotos = await uploadFotos(fF.j);
     const jOrd = document.getElementById("j-ord")?.value || "";
-    await fsAdd("transaksi",{type:"jahit",qcWajib:true,tanggal:tgl,orang:pj,orderId:idOrder(jOrd),order:namaOrder(jOrd),items:it,totalPcs:tp,totalUpah:tu,...(cekJ.catatan?{lebihStok:cekJ.catatan}:{}),keterangan:document.getElementById("j-ket").value,fotos});
-    // Kurangi stok jahitan
-    it.forEach(i => { const k=`${i.nama}||${i.ukuran}`; pjStok[k]=Math.max(0,(pjStok[k]||0)-i.pcs); });
-    sj[pj]=pjStok; await fsSet("config","stok_jahitan",sj);
-    // Barang yang disetor masuk antrean QC (belum stok jadi; upah dibayar setelah lolos QC)
-    const ss = (await fsGet("config","stok_setor")) || {}; const pjS = ss[pj] || {};
-    it.forEach(i => { const k=`${i.nama}||${i.ukuran}`; pjS[k]=(pjS[k]||0)+i.pcs; }); ss[pj]=pjS; await fsSet("config","stok_setor",ss);
+    // Catatan + stok sekaligus: bahan di penjahit berkurang, antrean QC bertambah (upah dibayar setelah lolos QC)
+    await simpanAtomik({ tambah: { col: "transaksi", data: {type:"jahit",qcWajib:true,tanggal:tgl,orang:pj,orderId:idOrder(jOrd),order:namaOrder(jOrd),items:it,totalPcs:tp,totalUpah:tu,...(cekJ.catatan?{lebihStok:cekJ.catatan}:{}),keterangan:document.getElementById("j-ket").value,fotos} },
+      stok: [{ doc: "stok_jahitan", pemegang: pj, delta: deltaItems(it, -1) }, { doc: "stok_setor", pemegang: pj, delta: deltaItems(it, +1) }] });
     toast("✓ Setoran "+pj+" disimpan — menunggu QC");
     kirimProgresOrder(jOrd);
     document.getElementById("j-pjt").value=""; document.getElementById("j-ket").value=""; document.getElementById("j-ord").value="";
@@ -2312,37 +2323,33 @@ async function bukaAsal(pre, item) {
 // (hapus tahap berikutnya dulu). Alasan wajib. Staff hanya boleh menghapus input sendiri di hari yang sama.
 const kunciTx = i => `${i.nama}||${i.ukuran}`
 const tglBuat = d => { const t = d.createdAt?.toDate ? d.createdAt.toDate() : d.createdAt?.seconds ? new Date(d.createdAt.seconds * 1000) : null; return t ? t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0") : "" }
-// Rencana pembalikan: { ok, alasanTolak, simpan: async () => ringkasan }
+// Rencana pembalikan: { ok, alasanTolak, peringatan, stok: [perubahan stok], ringkas, tanpaStok }
+// Hanya MENGHITUNG — penulisan dilakukan pemanggil dalam satu batch bersama catatan hapus & penghapusan data.
 async function rencanaBalik(col, d) {
   const ambil = async n => (await fsGet("config", n)) || {}
   const kurang = (obj, k, n) => +(obj?.[k] || 0) < n
+  const jml = items => (items || []).reduce((t, i) => t + (+i.pcs || 0), 0)
   if (col === "transaksi" && d.type === "gunting") {
-    const op = d.orang, sg = await ambil("stok_guntingan"), sak = await ambil("stok_ambil_kain")
+    const op = d.orang, sg = await ambil("stok_guntingan")
     const habis = (d.items || []).filter(i => kurang(sg[op], kunciTx(i), +i.pcs || 0))
     if (habis.length) return { ok: false, alasanTolak: `Guntingan ini sebagian sudah diambil penjahit (${habis.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu Ambil Jahitan-nya, baru setoran guntingan ini.` }
-    return { ok: true, simpan: async () => {
-      sg[op] = sg[op] || {}; sak[op] = sak[op] || {}
-      ;(d.items || []).forEach(i => { const k = kunciTx(i), n = +i.pcs || 0; sg[op][k] = (+sg[op][k] || 0) - n; sak[op][k] = (+sak[op][k] || 0) + n })
-      await fsSet("config", "stok_guntingan", sg); await fsSet("config", "stok_ambil_kain", sak)
-      const sisa = d.sisaPerKain || {}
-      if (Object.keys(sisa).length) { const ks = await ambil("stok_kain"); Object.entries(sisa).forEach(([k, v]) => { ks[k] = Math.max(0, +((+ks[k] || 0) - (+v || 0)).toFixed(2)) }); await fsSet("config", "stok_kain", ks) }
-      return `guntingan ${op} −${d.totalPcs || ""} pcs, kain kembali ke pegangan ${op}` + (Object.keys(sisa).length ? `, sisa kain ditarik dari stok` : "") } }
+    const sisa = d.sisaPerKain || {}
+    return { ok: true, stok: [{ doc: "stok_guntingan", pemegang: op, delta: deltaItems(d.items, -1) }, { doc: "stok_ambil_kain", pemegang: op, delta: deltaItems(d.items, +1) },
+      ...(Object.keys(sisa).length ? [{ doc: "stok_kain", delta: Object.fromEntries(Object.entries(sisa).map(([k, v]) => [k, -(+v || 0)])) }] : [])],
+      ringkas: `guntingan ${op} −${jml(d.items)} pcs, kain kembali ke pegangan ${op}` + (Object.keys(sisa).length ? ", sisa kain ditarik dari stok" : "") }
   }
   if (col === "transaksi" && d.type === "ambil") {
     const pj = d.orang, sj = await ambil("stok_jahitan")
     const habis = (d.items || []).filter(i => kurang(sj[pj], kunciTx(i), +i.pcs || 0))
     if (habis.length) return { ok: false, alasanTolak: `Bahan ini sebagian sudah disetor ${pj} sebagai jahitan (${habis.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu Setor Jahitan-nya.` }
-    return { ok: true, simpan: async () => {
-      const sg = await ambil("stok_guntingan")
-      // Kembali ke operator asal (dicatat sejak Des 2026); data lama → operator yang terakhir menyetor item itu
-      let asalLama = null
-      if (!d.dariOperator) { const g = (await fsAll("transaksi")).filter(t => t.type === "gunting").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))); asalLama = k => (g.find(t => (t.items || []).some(i => kunciTx(i) === k)) || {}).orang || Object.keys(sg)[0] || "Tanpa operator" }
-      ;(d.items || []).forEach(i => { const k = kunciTx(i), n = +i.pcs || 0
-        sj[pj] = sj[pj] || {}; sj[pj][k] = (+sj[pj][k] || 0) - n
-        const alok = d.dariOperator?.[k] || { [asalLama(k)]: n }
-        Object.entries(alok).forEach(([op, q]) => { sg[op] = sg[op] || {}; sg[op][k] = (+sg[op][k] || 0) + (+q || 0) }) })
-      await fsSet("config", "stok_jahitan", sj); await fsSet("config", "stok_guntingan", sg)
-      return `bahan di ${pj} −${d.totalPcs || ""} pcs, kembali ke stok guntingan` } }
+    // Kembali ke operator asal (dicatat sejak Des 2026); data lama → operator yang terakhir menyetor item itu
+    let asalLama = null
+    if (!d.dariOperator) { const g = (await fsAll("transaksi")).filter(t => t.type === "gunting").sort((a, b) => String(b.tanggal).localeCompare(String(a.tanggal))); const sg = await ambil("stok_guntingan"); asalLama = k => (g.find(t => (t.items || []).some(i => kunciTx(i) === k)) || {}).orang || Object.keys(sg)[0] || "Tanpa operator" }
+    const perOp = {}
+    ;(d.items || []).forEach(i => { const k = kunciTx(i), alok = d.dariOperator?.[k] || { [asalLama(k)]: +i.pcs || 0 }
+      Object.entries(alok).forEach(([op, q]) => { (perOp[op] = perOp[op] || {})[k] = (perOp[op][k] || 0) + (+q || 0) }) })
+    return { ok: true, stok: [{ doc: "stok_jahitan", pemegang: pj, delta: deltaItems(d.items, -1) }, ...Object.entries(perOp).map(([op, dl]) => ({ doc: "stok_guntingan", pemegang: op, delta: dl }))],
+      ringkas: `bahan di ${pj} −${jml(d.items)} pcs, kembali ke stok guntingan` }
   }
   if (col === "transaksi" && d.type === "jahit") {
     const pj = d.orang
@@ -2350,71 +2357,64 @@ async function rencanaBalik(col, d) {
     const ss = await ambil("stok_setor")
     const habis = (d.items || []).filter(i => kurang(ss[pj], kunciTx(i), +i.pcs || 0))
     if (habis.length) return { ok: false, alasanTolak: `Setoran ini sudah diproses QC (${habis.map(i => i.nama + " " + i.ukuran).join(", ")}). Batalkan/hapus hasil QC-nya dulu.` }
-    return { ok: true, simpan: async () => {
-      const sj = await ambil("stok_jahitan")
-      ;(d.items || []).forEach(i => { const k = kunciTx(i), n = +i.pcs || 0; ss[pj] = ss[pj] || {}; ss[pj][k] = (+ss[pj][k] || 0) - n; sj[pj] = sj[pj] || {}; sj[pj][k] = (+sj[pj][k] || 0) + n })
-      await fsSet("config", "stok_setor", ss); await fsSet("config", "stok_jahitan", sj)
-      return `antrean QC ${pj} −${d.totalPcs || ""} pcs, bahan kembali ke ${pj}` } }
+    return { ok: true, stok: [{ doc: "stok_setor", pemegang: pj, delta: deltaItems(d.items, -1) }, { doc: "stok_jahitan", pemegang: pj, delta: deltaItems(d.items, +1) }],
+      ringkas: `antrean QC ${pj} −${jml(d.items)} pcs, bahan kembali ke ${pj}` }
   }
   if (col === "kain_ambil") {
     const op = d.operator, sak = await ambil("stok_ambil_kain")
     const habis = (d.rows || []).filter(r => r.pcs > 0 && kurang(sak[op], `${d.item}||${r.ukuran}`, +r.pcs))
     if (habis.length) return { ok: false, alasanTolak: `Kain ini sebagian sudah disetor ${op} sebagai guntingan (${habis.map(r => d.item + " " + r.ukuran).join(", ")}). Hapus dulu Setor Guntingan-nya.` }
-    return { ok: true, simpan: async () => {
-      const ks = await ambil("stok_kain")
-      ;(d.rows || []).forEach(r => { if (r.pcs > 0) { const k = `${d.item}||${r.ukuran}`; sak[op][k] = (+sak[op][k] || 0) - r.pcs } })
-      Object.entries(d.meterPerKain || {}).forEach(([k, m]) => { ks[k] = +((+ks[k] || 0) + (+m || 0)).toFixed(2) })
-      await fsSet("config", "stok_ambil_kain", sak); await fsSet("config", "stok_kain", ks)
-      return `kain kembali ke stok: ${Object.entries(d.meterPerKain || {}).map(([k, m]) => m + " m " + k).join(", ")}` } }
+    const dPegang = {}; (d.rows || []).forEach(r => { if (r.pcs > 0) { const k = `${d.item}||${r.ukuran}`; dPegang[k] = (dPegang[k] || 0) - r.pcs } })
+    return { ok: true, stok: [{ doc: "stok_ambil_kain", pemegang: op, delta: dPegang }, { doc: "stok_kain", delta: Object.fromEntries(Object.entries(d.meterPerKain || {}).map(([k, m]) => [k, +m || 0])) }],
+      ringkas: `kain kembali ke stok: ${Object.entries(d.meterPerKain || {}).map(([k, m]) => m + " m " + k).join(", ")}` }
   }
   if (col === "kain_masuk") {
     const ks = await ambil("stok_kain"), ada = +(ks[d.kain] || 0), m = +d.meter || 0
-    return { ok: true, peringatan: ada < m ? `Stok ${d.kain} sekarang ${ada} m, kurang dari ${m} m yang akan ditarik — sebagian kain sudah dipakai. Stok menjadi 0.` : "",
-      simpan: async () => { ks[d.kain] = Math.max(0, +(ada - m).toFixed(2)); await fsSet("config", "stok_kain", ks); return `stok ${d.kain} −${m} m` } }
+    return { ok: true, peringatan: ada < m ? `Stok ${d.kain} sekarang ${ada} m, kurang dari ${m} m yang ditarik — sebagian kain sudah dipakai, stok akan minus (kelihatan di daftar stok).` : "",
+      stok: [{ doc: "stok_kain", delta: { [d.kain]: -m } }], ringkas: `stok ${d.kain} −${m} m` }
   }
   if (col === "qc") {
-    if (d.status === "menunggu" || d.status === "ditolak") return { ok: true, tanpaStok: true, simpan: async () => "" }   // belum mengubah stok
+    if (d.status === "menunggu" || d.status === "ditolak") return { ok: true, tanpaStok: true, stok: [] }   // belum mengubah stok
     if (d.status !== "disetujui" && !d.dariSetor) return { ok: false, alasanTolak: "QC lama (sebelum alur setor → QC) — stoknya tidak bisa dibalik otomatis. Gunakan koreksi stok manual." }
     const pj = d.penjahit, sm = await ambil("stok"), sj = await ambil("stok_jahitan"), perbaiki = (+d.totalReject || 0) > 0 && (d.nasibReject || "perbaiki") === "perbaiki"
     const habisJadi = (d.items || []).filter(i => kurang(sm, kunciTx(i), +i.ok || 0))
     if (habisJadi.length) return { ok: false, alasanTolak: `Barang jadi dari QC ini sebagian sudah keluar/terpakai (${habisJadi.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu Stok Keluar-nya, atau koreksi manual.` }
     const habisFix = perbaiki ? (d.items || []).filter(i => (+i.reject || 0) && kurang(sj[pj], kunciTx(i), +i.reject)) : []
     if (habisFix.length) return { ok: false, alasanTolak: `Barang reject yang dikembalikan ke ${pj} sudah disetor ulang (${habisFix.map(i => i.nama + " " + i.ukuran).join(", ")}). Hapus dulu setoran ulangnya.` }
-    return { ok: true, simpan: async () => {
-      const ss = await ambil("stok_setor"); ss[pj] = ss[pj] || {}; sj[pj] = sj[pj] || {}
-      ;(d.items || []).forEach(i => { const k = kunciTx(i), ok = +i.ok || 0, rj = +i.reject || 0
-        sm[k] = (+sm[k] || 0) - ok; ss[pj][k] = (+ss[pj][k] || 0) + ok + rj; if (perbaiki && rj) sj[pj][k] = (+sj[pj][k] || 0) - rj })
-      await fsSet("config", "stok", sm); await fsSet("config", "stok_setor", ss); if (perbaiki) await fsSet("config", "stok_jahitan", sj)
-      return `stok jadi −${(d.items || []).reduce((t, i) => t + (+i.ok || 0), 0)} pcs, kembali ke antrean QC ${pj}` } }
+    // kebalikan dari stokQC()
+    const balik = stokQC(d).map(x => ({ ...x, delta: Object.fromEntries(Object.entries(x.delta).map(([k, n]) => [k, -n])) }))
+    return { ok: true, stok: balik, ringkas: `stok jadi −${(d.items || []).reduce((t, i) => t + (+i.ok || 0), 0)} pcs, kembali ke antrean QC ${pj}` }
   }
   if (col === "keluar") {
-    return { ok: true, simpan: async () => { const sm = await ambil("stok"); (d.items || []).forEach(i => { const k = kunciTx(i); sm[k] = (+sm[k] || 0) + (+i.pcs || 0) }); await fsSet("config", "stok", sm)
-      return `stok jadi +${d.totalPcs || (d.items || []).reduce((t, i) => t + (+i.pcs || 0), 0)} pcs (kembali)` } }
+    if (d.sumber === "custom-order" || /^co_/.test(String(d._id || ""))) return { ok: false, alasanTolak: "Ini pengambilan dari Custom Order. Batalkan dari halaman order di Custom Order (tombol 🗑️ Batalkan ambil), supaya catatan di order ikut benar." }
+    return { ok: true, stok: [{ doc: "stok", delta: deltaItems(d.items, +1) }], ringkas: `stok jadi +${d.totalPcs || jml(d.items)} pcs (kembali)` }
   }
   if (col === "alih_tugas") {
     const sj = await ambil("stok_jahitan"), habis = (d.items || []).filter(m => kurang(sj[d.ke], m.item, +m.qty || 0))
     if (habis.length) return { ok: false, alasanTolak: `Bahan yang dialihkan sebagian sudah disetor ${d.ke} (${habis.map(m => m.item.replace("||", " ")).join(", ")}). Hapus dulu setorannya.` }
-    return { ok: true, simpan: async () => { sj[d.dari] = sj[d.dari] || {}; sj[d.ke] = sj[d.ke] || {}
-      ;(d.items || []).forEach(m => { const q = +m.qty || 0; sj[d.ke][m.item] = (+sj[d.ke][m.item] || 0) - q; sj[d.dari][m.item] = (+sj[d.dari][m.item] || 0) + q })
-      await fsSet("config", "stok_jahitan", sj); return `bahan kembali dari ${d.ke} ke ${d.dari}` } }
+    const dKe = {}, dDari = {}; (d.items || []).forEach(m => { dKe[m.item] = -(+m.qty || 0); dDari[m.item] = +m.qty || 0 })
+    return { ok: true, stok: [{ doc: "stok_jahitan", pemegang: d.ke, delta: dKe }, { doc: "stok_jahitan", pemegang: d.dari, delta: dDari }], ringkas: `bahan kembali dari ${d.ke} ke ${d.dari}` }
   }
-  return { ok: true, tanpaStok: true, simpan: async () => "" }   // data tanpa efek stok (kasbon, pembayaran, dll)
+  return { ok: true, tanpaStok: true, stok: [] }   // data tanpa efek stok (kasbon, pembayaran, dll)
 }
 async function hapusDenganBalik(col, id) {
   const d = await fsGet(col, id); if (!d) { toast("Data sudah tidak ada", "w"); return false }
+  d._id = id
   if (role !== "admin") {
     if (col !== "transaksi") { toast("Hanya Admin yang bisa menghapus data ini", "w"); return false }
-    if (d.createdBy && d.createdBy !== uid) { showAlert("Tidak bisa dihapus", "Staff hanya bisa menghapus input sendiri. Minta Admin kalau memang perlu dihapus."); return false }
-    if (tglBuat(d) && tglBuat(d) !== hariIniISO()) { showAlert("Tidak bisa dihapus", "Input hari sebelumnya hanya bisa dihapus Admin."); return false }
+    // Data lama tanpa pencatat/tanggal input → hanya Admin
+    if (!d.createdBy || d.createdBy !== uid) { showAlert("Tidak bisa dihapus", "Staff hanya bisa menghapus input sendiri. Minta Admin kalau memang perlu dihapus."); return false }
+    if (!tglBuat(d) || tglBuat(d) !== hariIniISO()) { showAlert("Tidak bisa dihapus", "Input hari sebelumnya hanya bisa dihapus Admin."); return false }
   }
   const rb = await rencanaBalik(col, d)
   if (!rb.ok) { showAlert("Belum bisa dihapus", rb.alasanTolak); return false }
   const alasan = (prompt(`Hapus data ini?${rb.tanpaStok ? "" : "\nStok akan dikembalikan seperti sebelum data ini diinput."}${rb.peringatan ? "\n\n⚠️ " + rb.peringatan : ""}\n\nTulis alasan hapus (wajib):`) || "").trim()
   if (!alasan) { toast("Dibatalkan — alasan hapus wajib diisi", "w"); return false }
-  const ringkas = await rb.simpan()
-  await catatHapus(col, id, alasan, ringkas || (rb.tanpaStok ? "tanpa efek stok" : "dibalik"))
-  await fsDel(col, id)
-  toast("Dihapus" + (ringkas ? " · " + ringkas : ""))
+  // Satu batch: stok dibalik + catatan hapus + data dihapus. Gagal di tengah → tidak ada yang berubah (tidak bisa terbalik dua kali).
+  const { _id, ...isi } = d
+  await simpanAtomik({ tambah: { col: "hapus_log", data: { col, docId: id, data: isi, olehNama: unama || uname || "", tanggal: hariIniISO(), alasan, stokDibalik: rb.ringkas || (rb.tanpaStok ? "tanpa efek stok" : "dibalik") } },
+    hapus: [{ col, id }], stok: rb.stok || [] })
+  toast("Dihapus" + (rb.ringkas ? " · " + rb.ringkas : ""))
   return true
 }
 
@@ -2450,8 +2450,8 @@ async function putusHapusLama(n, aksi) {
     const rb = await rencanaBalik(h.col, h.data || {})
     if (!rb.ok) return showAlert("Belum bisa dibalik", rb.alasanTolak)
     const alasan = (prompt(`Balik stok ${namaHapus(h)} ${fmtTgl(h.data?.tanggal || h.data?.tgl)}?${rb.peringatan ? "\n⚠️ " + rb.peringatan : ""}\n\nTulis alasannya (wajib):`) || "").trim(); if (!alasan) return
-    const ringkas = await rb.simpan()
-    await tandai("dibalik", { stokDibalik: ringkas || "dibalik", alasanBalik: alasan }); toast("🔄 Stok dibalik · " + (ringkas || ""))
+    await simpanAtomik({ ubah: [{ col: "hapus_log", id: h._id, data: { dicek: "dibalik", dicekOleh: unama || uname || "admin", dicekTgl: hariIniISO(), stokDibalik: rb.ringkas || "dibalik", alasanBalik: alasan } }], stok: rb.stok || [] })
+    toast("🔄 Stok dibalik · " + (rb.ringkas || ""))
   } else {
     const ket = (prompt("Catatan (opsional), mis. sudah diinput ulang tgl …:") ?? null); if (ket === null) return
     await tandai("beres", { catatanCek: ket.trim() }); toast("✓ Ditandai beres")
@@ -2734,10 +2734,13 @@ async function ksTerapkan({ jenis, pemegang, kunci, ke, alasan, fotos, diajukanO
   const peta = cfg.nested ? (data[pemegang] = data[pemegang] || {}) : data;
   const dari = +(peta[kunci] || 0);
   if (jenis === "jadi" && ke > dari && !isOwner) throw new Error("Stok barang jadi hanya bisa bertambah lewat ✅ QC & Finishing");
-  peta[kunci] = ke;
-  await fsSet("config", cfg.doc, data);
-  await fsAdd("koreksi_stok", { jenis, pemegang: pemegang || "", kunci, dari, ke, alasan, fotos: fotos || [], oleh: unama || uname || "admin",
-    ...(diajukanOleh ? { diajukanOleh, disetujuiOleh: unama || uname || "admin", usulanId } : {}), tanggal: hariIniISO() });
+  // Hanya kunci ini yang diubah (merge) + catatan koreksi dalam satu batch — stok lain tidak tertimpa
+  const b = db.batch()
+  b.set(db.collection("config").doc(cfg.doc), cfg.nested ? { [pemegang]: { [kunci]: ke } } : { [kunci]: ke }, { merge: true })
+  b.set(db.collection("koreksi_stok").doc(), { jenis, pemegang: pemegang || "", kunci, dari, ke, alasan, fotos: fotos || [], oleh: unama || uname || "admin",
+    ...(diajukanOleh ? { diajukanOleh, disetujuiOleh: unama || uname || "admin", usulanId } : {}), tanggal: hariIniISO(),
+    createdAt: firebase.firestore.FieldValue.serverTimestamp(), createdBy: uid || "", createdByNama: unama || uname || "" })
+  await b.commit();
   return dari;
 }
 async function simpanKoreksiStok() {
@@ -3285,6 +3288,7 @@ const selisihOpnameBesar = (sistem, hitung) => { const d = Math.abs(hitung - sis
 async function kirimOpname() {
   const kain = document.getElementById("op-kain").value, mStr = document.getElementById("op-meter").value
   if (!kain || mStr === "") return toast("Pilih kain dan isi hasil hitung (meter)", "w")
+  if (!(+mStr >= 0 && +mStr <= 10000)) return toast("Hasil hitung harus 0 atau lebih (meter)", "w")
   const hitung = +(+mStr).toFixed(2), sistem = +(+(( (await db.collection("config").doc("stok_kain").get()).data() || {})[kain] || 0)).toFixed(2)
   let dugaMasukTerlewat = false
   // Hasil hitung jauh LEBIH BANYAK dari catatan → biasanya ada kain datang yang belum dicatat di Kain Masuk
@@ -3348,16 +3352,20 @@ async function putusOpname(id, setuju) {
   o._id = id
   let lewat = "", alasanKoreksi = ""
   if (setuju) {
-    const ref = db.collection("config").doc("stok_kain"), st = (await ref.get()).data() || {}, dari = +(+(st[o.kain] || 0)).toFixed(2), sel = +(o.hitung - dari).toFixed(2)
-    if (selisihOpnameBesar(dari, o.hitung)) {
-      const pil = await pilihPenyebabOpname(o, dari, sel); if (!pil) return
+    // Selisih dihitung terhadap angka sistem SAAT kain dihitung (o.sistem). Pemakaian/kain masuk sesudahnya tetap terhitung.
+    const st = (await db.collection("config").doc("stok_kain").get()).data() || {}, dari = +(+(st[o.kain] || 0)).toFixed(2)
+    const dasar = o.sistem != null ? +o.sistem : dari, sel = +(o.hitung - dasar).toFixed(2), jadi = +(dari + sel).toFixed(2)
+    if (selisihOpnameBesar(dasar, o.hitung)) {
+      const pil = await pilihPenyebabOpname(o, dasar, sel); if (!pil) return
       if (pil.jenis === "masuk") return bukaKainMasukDariOpname(o, sel)
       lewat = "koreksi"; alasanKoreksi = pil.alasan
-    } else if (!await confirm2(`Set stok ${o.kain}: ${dari} m → ${o.hitung} m?`)) return
-    st[o.kain] = o.hitung; await ref.set(st)
-    await fsAdd("koreksi_stok", { jenis: "kain", pemegang: "", kunci: o.kain, dari, ke: o.hitung,
+    } else if (!await confirm2(`Selisih hitung ${o.kain}: ${sel > 0 ? "+" : ""}${sel} m (sistem saat dihitung ${dasar} m, fisik ${o.hitung} m).<br>Stok sekarang ${dari} m → <b>${jadi} m</b>?`)) return
+    await simpanAtomik({ tambah: { col: "koreksi_stok", data: { jenis: "kain", pemegang: "", kunci: o.kain, dari, ke: jadi,
       alasan: `Hitung fisik oleh ${o.oleh || "staff"}${o.ket ? " (" + o.ket + ")" : ""}${alasanKoreksi ? " — " + alasanKoreksi : ""}`,
-      ...(sel > 0 ? { tanpaHargaMeter: sel } : {}), sumberKoreksi: "opname", oleh: unama || uname || "admin", tanggal: hariIniISO() })
+      ...(sel > 0 ? { tanpaHargaMeter: sel } : {}), sumberKoreksi: "opname", oleh: unama || uname || "admin", tanggal: hariIniISO() } },
+      ubah: [{ col: "opname_kain", id, data: { status: "disetujui", ...(lewat ? { lewat, alasanKoreksi } : {}), diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() } }],
+      stok: [{ doc: "stok_kain", delta: { [o.kain]: sel } }] })
+    toast("✅ Stok kain diperbarui"); loadOpname(); loadStokKain(); return
   }
   await db.collection("opname_kain").doc(id).update({ status: setuju ? "disetujui" : "ditolak", ...(lewat ? { lewat, alasanKoreksi } : {}), diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() })
   toast(setuju ? "✅ Stok kain diperbarui" : "Hasil hitung ditolak"); loadOpname(); loadStokKain()
@@ -3509,8 +3517,7 @@ async function submitBahanMasuk() {
   if (!wajibOrder("bm-ord")) return;
   const ord = document.getElementById("bm-ord").value, harga = parseRpIn(document.getElementById("bm-harga").value), b = bahanMaster().find(x => x.nama === nama) || {};
   if (!await confirm2(`Simpan masuk ${qty} ${b.satuan||""} ${nama}?`)) return;
-  await fsAdd("bahan_masuk", { tanggal: tgl, bahan: nama, kategori: b.kategori || "lainnya", satuan: b.satuan || "", qty, harga, supplier: document.getElementById("bm-sup").value.trim(), orderId: idOrder(ord), order: namaOrder(ord) });
-  const st = (await fsGet("config","stok_bahan")) || {}; st[nama] = (+st[nama]||0) + qty; await fsSet("config","stok_bahan", st);
+  await simpanAtomik({ tambah: { col: "bahan_masuk", data: { tanggal: tgl, bahan: nama, kategori: b.kategori || "lainnya", satuan: b.satuan || "", qty, harga, supplier: document.getElementById("bm-sup").value.trim(), orderId: idOrder(ord), order: namaOrder(ord) } }, stok: [{ doc: "stok_bahan", delta: { [nama]: qty } }] });
   toast("Bahan masuk disimpan"); kirimProgresOrder(ord);
   ["bm-qty","bm-harga","bm-sup","bm-ord"].forEach(id => document.getElementById(id).value = ""); loadBahan();
 }
@@ -3525,8 +3532,7 @@ async function submitBahanKeluar() {
   if (!cek.ok) return;
   const harga = hargaBahan(await fsAll("bahan_masuk"), nama, idOrder(ord));
   if (!await confirm2(`Keluarkan ${qty} ${b.satuan||""} ${nama} untuk ${oleh}?`)) return;
-  await fsAdd("bahan_keluar", { tanggal: tgl, bahan: nama, kategori: b.kategori || "lainnya", satuan: b.satuan || "", qty, oleh, harga: Math.round(harga), nilai: Math.round(harga * qty), ket: document.getElementById("bk-ket").value.trim(), orderId: idOrder(ord), order: namaOrder(ord), ...(cek.catatan ? { lebihStok: cek.catatan } : {}) });
-  st[nama] = Math.max(0, (+st[nama]||0) - qty); await fsSet("config","stok_bahan", st);
+  await simpanAtomik({ tambah: { col: "bahan_keluar", data: { ...{ tanggal: tgl, bahan: nama, kategori: b.kategori || "lainnya", satuan: b.satuan || "", qty, oleh, harga: Math.round(harga), nilai: Math.round(harga * qty), ket: document.getElementById("bk-ket").value.trim(), orderId: idOrder(ord), order: namaOrder(ord), ...(cek.catatan ? { lebihStok: cek.catatan } : {}) }, ...(cek.catatan ? { lebihStok: cek.catatan } : {}) } }, stok: [{ doc: "stok_bahan", delta: { [nama]: -qty } }] });
   toast("Bahan keluar disimpan"); kirimProgresOrder(ord);
   ["bk-qty","bk-ket","bk-ord"].forEach(id => document.getElementById(id).value = ""); document.getElementById("bk-info").textContent = ""; loadBahan();
 }
@@ -3580,17 +3586,10 @@ async function submitGunting() {
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Menyimpan..."; }
   try {
     const fotos = await uploadFotos(fF.g);
-    await fsAdd("transaksi",{type:"gunting",tanggal:tgl,orang:op,order:namaOrder(document.getElementById("g-ord").value),orderId:idOrder(document.getElementById("g-ord").value),meterTerpakai:gMeter,meterPerKain,sisaKain:gSisa,sisaPerKain,kain:document.getElementById("g-kain").value,items:it,totalPcs:tp,totalLembar:tl,totalUpah:tu,...(cekG.catatan?{lebihStok:cekG.catatan}:{}),keterangan:document.getElementById("g-ket").value,fotos});
-    // Tambah stok guntingan
-    const sg = (await fsGet("config","stok_guntingan")) || {};
-    if(!sg[op]) sg[op]={};
-    it.forEach(i=>{ const k=`${i.nama}||${i.ukuran}`; sg[op][k]=(sg[op][k]||0)+i.pcs; });
-    await fsSet("config","stok_guntingan",sg);
-    // Kurangi kain yang dipegang operator
-    const sak = (await fsGet("config","stok_ambil_kain")) || {};
-    if(sak[op]) { it.forEach(i=>{ const k=`${i.nama}||${i.ukuran}`; if(sak[op][k]!==undefined) sak[op][k]=Math.max(0,sak[op][k]-i.pcs); }); await fsSet("config","stok_ambil_kain",sak); }
-    // Sisa kain dikembalikan → masuk lagi ke stok kain
-    if(gSisa>0){ const kStok=(await fsGet("config","stok_kain"))||{}; Object.entries(sisaPerKain).forEach(([k,v])=>{ kStok[k]=(+kStok[k]||0)+v; }); await fsSet("config","stok_kain",kStok); }
+    // Catatan + stok sekaligus: guntingan operator bertambah, kain yang dipegang berkurang, sisa kain kembali ke stok
+    await simpanAtomik({ tambah: { col: "transaksi", data: {type:"gunting",tanggal:tgl,orang:op,order:namaOrder(document.getElementById("g-ord").value),orderId:idOrder(document.getElementById("g-ord").value),meterTerpakai:gMeter,meterPerKain,sisaKain:gSisa,sisaPerKain,kain:document.getElementById("g-kain").value,items:it,totalPcs:tp,totalLembar:tl,totalUpah:tu,...(cekG.catatan?{lebihStok:cekG.catatan}:{}),keterangan:document.getElementById("g-ket").value,fotos} },
+      stok: [{ doc: "stok_guntingan", pemegang: op, delta: deltaItems(it, +1) }, { doc: "stok_ambil_kain", pemegang: op, delta: deltaItems(it, -1) },
+        ...(gSisa > 0 ? [{ doc: "stok_kain", delta: sisaPerKain }] : [])] });
     toast("✓ Setoran "+op+" disimpan! Stok guntingan diupdate."+(gSisa>0?" Sisa "+Object.entries(sisaPerKain).map(([k,v])=>v+" m "+k).join(", ")+" kembali ke stok kain.":""));
     kirimProgresOrder(document.getElementById("g-ord").value);
     ["g-op","g-ord","g-kain","g-ket","g-meter","g-sisa"].forEach(id=>document.getElementById(id).value="");
@@ -3627,24 +3626,18 @@ async function submitAmbil() {
   if (btn) { btn.disabled = true; btn.textContent = "⏳ Menyimpan..."; }
   try {
     const fotos = await uploadFotos(fF.a);
-    const _idAmbilBaru = await fsAdd("transaksi",{type:"ambil",tanggal:tgl,orang:pj,order:namaOrder(document.getElementById("a-ord").value),orderId:idOrder(document.getElementById("a-ord").value),deadline:document.getElementById("a-ddl").value,items:it,totalPcs:tp,totalUpah:tu,...(cekA.catatan?{lebihStok:cekA.catatan}:{}),keterangan:document.getElementById("a-ket").value,fotos});
-    // Kurangi stok guntingan (FIFO), tambah stok jahitan
+    // Guntingan diambil dari operator yang memegangnya (urut), dicatat dariOperator → bisa dibalik tepat saat dihapus
     const sg=(await fsGet("config","stok_guntingan"))||{};
-    const sj=(await fsGet("config","stok_jahitan"))||{};
-    if(!sj[pj]) sj[pj]={};
-    const dariOperator = {};
+    const dariOperator = {}, kurangOp = {};
     it.forEach(i=>{
       const k=`${i.nama}||${i.ukuran}`; let sisa=i.pcs;
       for(const op of Object.keys(sg)){
         if(sisa<=0) break;
-        const ada=(sg[op]&&sg[op][k])||0; if(ada>0){const kurang=Math.min(ada,sisa);sg[op][k]=ada-kurang;sisa-=kurang;(dariOperator[k]=dariOperator[k]||{})[op]=((dariOperator[k]||{})[op]||0)+kurang;}
+        const ada=(sg[op]&&sg[op][k])||0; if(ada>0){const kurang=Math.min(ada,sisa);sisa-=kurang;(dariOperator[k]=dariOperator[k]||{})[op]=(dariOperator[k][op]||0)+kurang;(kurangOp[op]=kurangOp[op]||{})[k]=(kurangOp[op][k]||0)-kurang;}
       }
-      sj[pj][k]=(sj[pj][k]||0)+i.pcs;
     });
-    await fsSet("config","stok_guntingan",sg);
-    // Catat dari operator mana guntingan diambil (dipakai saat transaksi ini dihapus)
-    if (_idAmbilBaru && Object.keys(dariOperator).length) { try { await db.collection("transaksi").doc(_idAmbilBaru).update({ dariOperator }) } catch (e) { console.warn("dariOperator:", e) } }
-    await fsSet("config","stok_jahitan",sj);
+    await simpanAtomik({ tambah: { col: "transaksi", data: { ...{type:"ambil",tanggal:tgl,orang:pj,order:namaOrder(document.getElementById("a-ord").value),orderId:idOrder(document.getElementById("a-ord").value),deadline:document.getElementById("a-ddl").value,items:it,totalPcs:tp,totalUpah:tu,...(cekA.catatan?{lebihStok:cekA.catatan}:{}),keterangan:document.getElementById("a-ket").value,fotos}, dariOperator } },
+      stok: [...Object.entries(kurangOp).map(([op, d]) => ({ doc: "stok_guntingan", pemegang: op, delta: d })), { doc: "stok_jahitan", pemegang: pj, delta: deltaItems(it, +1) }] });
     toast("✓ Pengambilan "+pj+" disimpan!");
     kirimProgresOrder(document.getElementById("a-ord").value);
     ["a-pjt","a-ord","a-ddl","a-ket"].forEach(id=>document.getElementById(id).value="");
@@ -3661,6 +3654,7 @@ async function submitAmbil() {
 // ── QC ───────────────────────────────────────────────────────────────────────
 let qcRows = [];
 function addQCRow(nm, uk, qMasuk) {
+  if (!nm && role !== "admin") return toast("Pilih barang dari daftar setoran penjahit (baris manual hanya Admin)", "w");
   const i = qcRows.length;
   const isManual = !nm;
   qcRows.push({nm:nm||"", uk:uk||"", masuk: qMasuk||0, ok:0, reject:0});
@@ -3724,22 +3718,28 @@ function tampilReject(n) {
   if (f) f.style.display = n > 0 ? "" : "none";
 }
 // Terapkan hasil QC ke stok: kurangi stok di tangan penjahit, tambah barang lolos ke stok barang jadi
-async function terapkanQC(d) {
-  const nasib = d.nasibReject || "perbaiki", adaReject = (+d.totalReject || 0) > 0;
-  const ss = (await db.collection("config").doc("stok_setor").get()).data()||{};
-  const sj = (await db.collection("config").doc("stok_jahitan").get()).data()||{};
-  const sm = (await db.collection("config").doc("stok").get()).data()||{};
-  const pjSetor = {...(ss[d.penjahit]||{})}, pjStok = {...(sj[d.penjahit]||{})};
-  (d.items || []).forEach(it => {
-    const key = it.nama+"||"+it.ukuran, ok = +it.ok||0, rj = +it.reject||0;
-    pjSetor[key] = Math.max(0,(pjSetor[key]||0)-ok-rj);           // keluar dari antrean QC
-    sm[key] = (sm[key]||0) + ok;                                    // lolos → stok barang jadi
-    if (adaReject && nasib==="perbaiki" && rj) pjStok[key] = (pjStok[key]||0) + rj;   // dikembalikan ke penjahit untuk diperbaiki
-  });
-  ss[d.penjahit] = pjSetor; sj[d.penjahit] = pjStok;
-  await db.collection("config").doc("stok_setor").set(ss);
-  await db.collection("config").doc("stok_jahitan").set(sj);
-  await db.collection("config").doc("stok").set(sm);
+// Efek stok QC: keluar dari antrean QC (lolos+reject), lolos → stok jadi, reject "perbaiki" kembali ke penjahit
+function stokQC(d) {
+  const pj = d.penjahit, perbaiki = (+d.totalReject || 0) > 0 && (d.nasibReject || "perbaiki") === "perbaiki"
+  const antre = {}, jadi = {}, balik = {}
+  ;(d.items || []).forEach(i => { const k = i.nama + "||" + i.ukuran, ok = +i.ok || 0, rj = +i.reject || 0
+    antre[k] = (antre[k] || 0) - ok - rj; jadi[k] = (jadi[k] || 0) + ok; if (perbaiki && rj) balik[k] = (balik[k] || 0) + rj })
+  return [{ doc: "stok_setor", pemegang: pj, delta: antre }, { doc: "stok", delta: jadi }, ...(perbaiki ? [{ doc: "stok_jahitan", pemegang: pj, delta: balik }] : [])]
+}
+async function terapkanQC(d) { await simpanAtomik({ stok: stokQC(d) }) }
+// QC tidak boleh melebihi antrean QC penjahit (dikurangi QC lain yang masih menunggu), dan lolos+reject ≤ jumlah masuk
+async function cekKuotaQC(pj, items, kecualiId) {
+  const antre = ((await fsGet("config", "stok_setor")) || {})[pj] || {}
+  const dipesan = {}
+  ;(await fsAll("qc")).filter(q => q.status === "menunggu" && q.penjahit === pj && q._id !== kecualiId)
+    .forEach(q => (q.items || []).forEach(i => { const k = i.nama + "||" + i.ukuran; dipesan[k] = (dipesan[k] || 0) + (+i.ok || 0) + (+i.reject || 0) }))
+  const salah = []
+  items.forEach(i => { const k = i.nama + "||" + i.ukuran, ok = +i.ok || 0, rj = +i.reject || 0, n = ok + rj
+    if (ok < 0 || rj < 0 || !Number.isInteger(ok) || !Number.isInteger(rj)) salah.push(`${i.nama} ${i.ukuran}: jumlah harus bilangan bulat ≥ 0`)
+    if ((+i.masuk || 0) > 0 && n > +i.masuk) salah.push(`${i.nama} ${i.ukuran}: lolos + reject ${n} melebihi yang masuk ${i.masuk}`)
+    const sisa = (+antre[k] || 0) - (dipesan[k] || 0)
+    if (n > sisa) salah.push(`${i.nama} ${i.ukuran}: ${n} pcs, antrean QC ${pj} tersisa ${Math.max(0, sisa)} pcs${dipesan[k] ? ` (${dipesan[k]} pcs sedang menunggu persetujuan QC lain)` : ""}`) })
+  return salah
 }
 // ── Retur dari Custom Order: barang kembali → QC Admin: layak (stok jadi) / perbaiki (penjahit, tanpa upah) / afkir (potong upah bila salah jahit ≤30 hari) ──
 const RETUR_HARI = 30
@@ -3790,11 +3790,12 @@ async function simpanQCRetur(id) {
   const ringkas = items.map(i => i.hasil ? `${i.nama} ${i.ukuran}: layak ${i.hasil.ok}, perbaiki ${i.hasil.fix}, afkir ${i.hasil.afk}` : "").filter(Boolean).join("\n")
   if (!await confirm2(`Simpan hasil QC retur?\n${ringkas}${potongan.length ? "\n\nPotong upah: " + potongan.map(x => `${x.penjahit} ${fmtRp(x.jumlah)}`).join(", ") : ""}`)) return
   try {
-    const sr = (await fsGet("config", "stok_retur")) || {}, sm = (await fsGet("config", "stok")) || {}
-    items.forEach(i => { if (!i.hasil) return; const k = i.nama + "||" + i.ukuran; sr[k] = Math.max(0, (sr[k] || 0) - i.pcs); sm[k] = (sm[k] || 0) + i.hasil.ok })
-    await fsSet("config", "stok_retur", sr); await fsSet("config", "stok", sm)
-    for (const x of potongan) await fsAdd("potongan_upah", x)
-    await db.collection("retur").doc(id).update({ items, perbaikan, status: perbaikan.some(x => !x.selesai) ? "diperbaiki" : "selesai", diQCOleh: unama || uname || "admin" })
+    const dRetur = {}, dJadi = {}
+    items.forEach(i => { if (!i.hasil) return; const k = i.nama + "||" + i.ukuran; dRetur[k] = (dRetur[k] || 0) - i.pcs; dJadi[k] = (dJadi[k] || 0) + i.hasil.ok })
+    // Hasil QC retur, potongan upah & stok dalam satu batch
+    await simpanAtomik({ tambah: potongan.map(x => ({ col: "potongan_upah", data: x })),
+      ubah: [{ col: "retur", id, data: { items, perbaikan, status: perbaikan.some(x => !x.selesai) ? "diperbaiki" : "selesai", diQCOleh: unama || uname || "admin" } }],
+      stok: [{ doc: "stok_retur", delta: dRetur }, { doc: "stok", delta: dJadi }] })
     toast("✓ QC retur disimpan"); loadQCRetur(); _rkData = null
   } catch (e) { showAlert("Gagal", e.message || String(e)) }
 }
@@ -3802,9 +3803,9 @@ async function returSelesaiPerbaiki(id, n) {
   if (role !== "admin") return
   const d = (await db.collection("retur").doc(id).get()).data(); const x = d?.perbaikan?.[n]; if (!x || x.selesai) return
   if (!await confirm2(`${x.pcs} pcs ${x.nama} ${x.ukuran} selesai diperbaiki ${x.penjahit} dan lolos dicek → masuk stok jadi (tanpa upah)?`)) return
-  const sm = (await fsGet("config", "stok")) || {}, k = x.nama + "||" + x.ukuran; sm[k] = (sm[k] || 0) + x.pcs; await fsSet("config", "stok", sm)
   const perbaikan = d.perbaikan.map((y, i) => i === n ? { ...y, selesai: true, selesaiTgl: hariIniISO() } : y)
-  await db.collection("retur").doc(id).update({ perbaikan, status: perbaikan.some(y => !y.selesai) || (d.items||[]).some(i => !i.selesai) ? "diperbaiki" : "selesai" })
+  await simpanAtomik({ ubah: [{ col: "retur", id, data: { perbaikan, status: perbaikan.some(y => !y.selesai) || (d.items||[]).some(i => !i.selesai) ? "diperbaiki" : "selesai" } }],
+    stok: [{ doc: "stok", delta: { [x.nama + "||" + x.ukuran]: x.pcs } }] })
   toast("✓ Masuk stok jadi"); loadQCRetur(); _rkData = null
 }
 // QC dari staff yang menunggu persetujuan Admin
@@ -3824,9 +3825,21 @@ async function putusQC(id, setuju) {
   const d = (await db.collection("qc").doc(id).get()).data(); if (!d || d.status !== "menunggu") { toast("QC ini sudah diproses", "w"); return loadQCTunggu() }
   let alasan = ""
   if (!setuju) { alasan = (prompt("Alasan menolak QC ini:") || "").trim(); if (!alasan) return }
-  else if (!await confirm2(`Setujui QC ${d.penjahit}? ${(d.items||[]).reduce((t,i)=>t+(+i.ok||0),0)} pcs lolos masuk stok barang jadi.`)) return
-  await db.collection("qc").doc(id).update(setuju ? { status: "disetujui", disetujuiOleh: unama || uname || "admin", disetujuiAt: new Date().toISOString() } : { status: "ditolak", alasanTolak: alasan, ditolakOleh: unama || uname || "admin" })
-  if (setuju) { await terapkanQC(d); if (d.orderId) kirimProgresOrder(d.orderId) }
+  else {
+    const salah = await cekKuotaQC(d.penjahit, d.items || [], id)
+    if (salah.length) return showAlert("QC tidak bisa disetujui", "Jumlah QC tidak cocok dengan setoran:\n• " + salah.join("\n• ") + "\n\nTolak QC ini lalu minta staff mengirim ulang dengan jumlah yang benar.")
+    if (!await confirm2(`Setujui QC ${d.penjahit}? ${(d.items||[]).reduce((t,i)=>t+(+i.ok||0),0)} pcs lolos masuk stok barang jadi.`)) return
+  }
+  // Status + stok dalam satu transaksi: QC yang sama tidak bisa disetujui dua kali (dua Admin / tekan dua kali)
+  const ref = db.collection("qc").doc(id)
+  try {
+    await db.runTransaction(async tx => {
+      const sn = await tx.get(ref); if (!sn.exists || sn.data().status !== "menunggu") throw new Error("SUDAH")
+      tx.update(ref, setuju ? { status: "disetujui", disetujuiOleh: unama || uname || "admin", disetujuiAt: new Date().toISOString() } : { status: "ditolak", alasanTolak: alasan, ditolakOleh: unama || uname || "admin" })
+      if (setuju) stokQC(d).forEach(x => { const isi = isiDelta(x.delta); if (Object.keys(isi).length) tx.set(db.collection("config").doc(x.doc), x.pemegang ? { [x.pemegang]: isi } : isi, { merge: true }) })
+    })
+  } catch (e) { if (e.message === "SUDAH") { toast("QC ini sudah diproses", "w"); return loadQCTunggu() } throw e }
+  if (setuju && d.orderId) kirimProgresOrder(d.orderId)
   toast(setuju ? "✓ QC disetujui — stok diperbarui" : "QC ditolak")
   await loadQCTunggu(); await loadQCHist()
 }
@@ -3848,6 +3861,13 @@ async function submitQC() {
     if(alasan.startsWith("Lainnya") && !ket) return toast("Tulis alasan reject di Keterangan","w");
   }
   const langsung = role === "admin";
+  const salahQC = await cekKuotaQC(pj, items);
+  let lebihAntrean = "";
+  if (salahQC.length) {
+    if (!langsung) return showAlert("Jumlah QC tidak cocok", "• " + salahQC.join("\n• ") + "\n\nPeriksa jumlah lolos/reject. QC hanya untuk barang yang sudah disetor penjahit.");
+    lebihAntrean = (prompt("Jumlah QC tidak cocok dengan setoran:\n• " + salahQC.join("\n• ") + "\n\nAnda Admin dan tetap bisa menyimpan. Tulis alasannya:") || "").trim();
+    if (!lebihAntrean) return;
+  }
   if(!await confirm2(langsung ? "Simpan data QC? Barang lolos langsung masuk stok." : "Kirim hasil QC ke Admin? Stok bertambah setelah Admin menyetujui.")) return;
   const btn = document.querySelector("#s-qc .btg");
   const origTxt = btn ? btn.textContent : "";
@@ -3855,10 +3875,9 @@ async function submitQC() {
   try {
     const fotos = await uploadFotos(fF["qc"]||[]);
     const dataQC = {dariSetor:true, penjahit:pj, operator:op, order:ord, orderId:idOrder(ordId), tanggal:tgl, ket, fotos, items,
-      ...(totReject>0?{totalReject:totReject, alasanReject:alasan, nasibReject:nasib}:{})};
+      ...(totReject>0?{totalReject:totReject, alasanReject:alasan, nasibReject:nasib}:{}), ...(lebihAntrean?{lebihAntrean:{alasan:lebihAntrean, oleh:unama||uname||"admin"}}:{})};
     if (langsung) {
-      await fsAdd("qc", {...dataQC, status:"disetujui", disetujuiOleh: unama || uname || "admin"});
-      await terapkanQC(dataQC); kirimProgresOrder(ordId);
+      await simpanAtomik({ tambah: { col: "qc", data: {...dataQC, status:"disetujui", disetujuiOleh: unama || uname || "admin"} }, stok: stokQC(dataQC) }); kirimProgresOrder(ordId);
       toast("✓ QC disimpan — barang lolos masuk stok");
     } else {
       await fsAdd("qc", {...dataQC, status:"menunggu"});
@@ -3890,6 +3909,15 @@ async function submitKeluar() {
   if(!tgl) return toast("Tanggal wajib diisi!","w");
   const items = colK();
   if(!items.length) return toast("Tambah item dulu!","w");
+  if(!tujuan) return toast("Tujuan / penerima wajib diisi","w");
+  // Barang harus ada di stok jadi: nama/ukuran dicocokkan ke kunci stok (huruf besar/kecil & spasi diabaikan)
+  const smCek = (await fsGet("config","stok")) || {};
+  const cari = (nm, uk) => Object.keys(smCek).find(k => { const [a, b] = k.split("||"); return a.trim().toLowerCase() === String(nm).trim().toLowerCase() && String(b).trim().toUpperCase() === String(uk).trim().toUpperCase() });
+  const tidakAda = [];
+  items.forEach(it => { const k = cari(it.nama, it.ukuran); if (k) { const [a, b] = k.split("||"); it.nama = a; it.ukuran = b } else tidakAda.push(`${it.nama} ${it.ukuran}`) });
+  if (tidakAda.length && role !== "admin") return showAlert("Barang tidak ada di stok jadi", "• " + tidakAda.join("\n• ") + "\n\nPilih nama & ukuran persis seperti di stok barang jadi.");
+  const cekK = await cekTersedia("Stok barang jadi tidak cukup", items, smCek);
+  if (!cekK.ok) return;
   if(!await confirm2("Simpan data keluar?")) return;
   const btn = document.querySelector("#s-keluar .btr");
   const origTxt = btn ? btn.textContent : "";
@@ -3897,14 +3925,7 @@ async function submitKeluar() {
   try {
     const fotos = await uploadFotos(fF.ke||[]);
     const totalPcs = items.reduce((s,i)=>s+(i.pcs||0),0);
-    await fsAdd("keluar", {tujuan, order:ord, tanggal:tgl, ket, fotos, items, totalPcs});
-    // deduct stok
-    const sm = (await db.collection("config").doc("stok").get()).data()||{};
-    items.forEach(it=>{
-      const key = it.nama+"||"+it.ukuran;
-      sm[key] = Math.max(0,(sm[key]||0)-it.pcs);
-    });
-    await db.collection("config").doc("stok").set(sm);
+    await simpanAtomik({ tambah: { col: "keluar", data: {tujuan, order:ord, tanggal:tgl, ket, fotos, items, totalPcs, ...(cekK.catatan?{lebihStok:cekK.catatan}:{})} }, stok: [{ doc: "stok", delta: deltaItems(items, -1) }] });
     toast("✓ Keluar disimpan!");
     ["ke-tgl","ke-tujuan","ke-ord","ke-ket"].forEach(id=>document.getElementById(id).value="");
     document.getElementById("ke-blocks").innerHTML=""; addKeluarBlock(); calcK(); clearF("ke");
@@ -4505,9 +4526,12 @@ async function rkMassalSimpan() {
   if (!await confirm2(`Simpan ${_rkMassal.length} perubahan stok barang jadi?`)) return
   try {
     const sm = (await fsGet("config", "stok")) || {}
-    const log = _rkMassal.map(b => { const dari = +(sm[b.kunci] || 0); sm[b.kunci] = b.ke; return { ...b, dari } })
-    await fsSet("config", "stok", sm)
-    for (const b of log) await fsAdd("koreksi_stok", { jenis: "jadi", pemegang: "", kunci: b.kunci, dari: b.dari, ke: b.ke, alasan, fotos: [], oleh: unama || uname || "owner", tanggal: hariIniISO() })
+    const log = _rkMassal.map(b => ({ ...b, dari: +(sm[b.kunci] || 0) }))
+    // Hanya kunci yang diubah (merge) + catatan koreksi, satu batch
+    const bt = db.batch(), ts = firebase.firestore.FieldValue.serverTimestamp()
+    bt.set(db.collection("config").doc("stok"), Object.fromEntries(log.map(b => [b.kunci, b.ke])), { merge: true })
+    log.forEach(b => bt.set(db.collection("koreksi_stok").doc(), { jenis: "jadi", pemegang: "", kunci: b.kunci, dari: b.dari, ke: b.ke, alasan, fotos: [], oleh: unama || uname || "owner", tanggal: hariIniISO(), createdAt: ts, createdBy: uid || "", createdByNama: unama || uname || "" }))
+    await bt.commit()
     toast(`✓ ${log.length} stok barang jadi disimpan`); _rkMassal = []; document.getElementById("rk-massal-hasil").innerHTML = ""; document.getElementById("rk-massal-isi").value = ""
     _rkData = null; await loadStokRingkas(true); loadKoreksiLog()
   } catch (e) { showAlert("Gagal menyimpan", e.message || String(e)) }
@@ -4627,22 +4651,15 @@ async function submitAlihTugas() {
   const alasan = document.getElementById("at-alasan").value.trim();
   if(!dari||!ke||!tgl) return toast("Dari, Ke, dan Tanggal wajib diisi!","w");
   if(dari===ke) return toast("Dari dan Ke tidak boleh sama!","w");
+  if(!alasan) return toast("Alasan alih tugas wajib diisi","w");
   const checked = [...document.querySelectorAll(".at-chk:checked")].map(c=>c.value);
   if(!checked.length) return toast("Pilih minimal 1 bahan!","w");
   if(!await confirm2(`Pindahkan ${checked.length} bahan dari ${dari} ke ${ke}?`)) return;
   const sj = (await db.collection("config").doc("stok_jahitan").get()).data()||{};
-  const dariStok = {...(sj[dari]||{})};
-  const keStok   = {...(sj[ke]||{})};
-  const moved = [];
-  checked.forEach(k=>{
-    const qty = dariStok[k]||0;
-    moved.push({item:k,qty});
-    dariStok[k] = 0;
-    keStok[k] = (keStok[k]||0) + qty;
-  });
-  sj[dari] = dariStok; sj[ke] = keStok;
-  await db.collection("config").doc("stok_jahitan").set(sj);
-  await fsAdd("alih_tugas",{dari,ke,tgl,alasan,items:moved});
+  const moved = [], dDari = {}, dKe = {};
+  checked.forEach(k=>{ const qty = +((sj[dari]||{})[k]||0); if (qty <= 0) return; moved.push({item:k,qty}); dDari[k] = -qty; dKe[k] = qty; });
+  if (!moved.length) return toast("Bahan yang dipilih sudah tidak ada di "+dari,"w");
+  await simpanAtomik({ tambah: { col: "alih_tugas", data: {dari,ke,tgl,alasan,items:moved} }, stok: [{ doc: "stok_jahitan", pemegang: dari, delta: dDari }, { doc: "stok_jahitan", pemegang: ke, delta: dKe }] });
   toast("Alih tugas berhasil!"); loadAlihTugasHist();
   document.getElementById("at-dari").value=""; document.getElementById("at-ke").value="";
   document.getElementById("at-tgl").value=""; document.getElementById("at-alasan").value="";
@@ -4745,6 +4762,7 @@ async function submitKainMasuk() {
   const sup   = document.getElementById("km-supplier").value.trim();
   const ket   = document.getElementById("km-ket").value.trim();
   if(!tgl||!kain||!meter) return toast("Tanggal, kain, dan jumlah wajib diisi!","w");
+  if(!(meter > 0 && meter <= 5000)) return toast("Jumlah meter harus lebih dari 0 (maks. 5.000 m)","w");
   // Staff wajib memilih kain dari katalog (jenis + kode warna) supaya stok per warna jelas
   await muatKatalog().catch(() => {})
   if (role !== "admin" && katalog.jenis.length && !warnaKain(kain)) { toast("Pilih kain lewat 🎨 Pilih dari katalog — kode & warna wajib supaya stok per warna jelas", "w"); return kmPilihKatalog() }
@@ -4775,17 +4793,14 @@ async function submitKainMasuk() {
   const fFoto = _kmFotoTempel || document.getElementById("km-foto").files[0]
   let foto = ""; if (fFoto) { try { [foto] = await uploadFotos([fFoto]) } catch (e) { toast("Foto gagal diproses — data tetap disimpan tanpa foto", "w") } }
   const notaRiwayat = nota ? [{ aksi: "unggah", oleh: unama || uname || "", at: new Date().toISOString() }] : []
-  const kmId = await fsAdd("kain_masuk",{tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{}),...(dariOp?{dariOpname:dariOp.id}:{}),
-    notaNo, ...(nota ? { nota, notaSidik } : {}), notaRiwayat, ...(notaMenyusul ? { notaMenyusul } : {}), ...(notaGandaAlasan ? { notaGandaAlasan } : {}) });
+  // Catatan + stok kain sekaligus (stok tidak tertimpa simpanan orang lain)
+  const kmId = await simpanAtomik({ tambah: { col: "kain_masuk", data: {tanggal:tgl,kain,meter,supplier:sup,ket,orderId:idOrder(kmOrd),order:namaOrder(kmOrd),hargaMeter,totalHarga:Math.round(hargaMeter*meter),...(foto?{foto}:{}),...(dariOp?{dariOpname:dariOp.id}:{}),
+    notaNo, ...(nota ? { nota, notaSidik } : {}), notaRiwayat, ...(notaMenyusul ? { notaMenyusul } : {}), ...(notaGandaAlasan ? { notaGandaAlasan } : {}) } }, stok: [{ doc: "stok_kain", delta: { [kain]: meter } }] });
   if (dariOp) { try { await db.collection("opname_kain").doc(dariOp.id).update({ status: "disetujui", lewat: "kain_masuk", kainMasukId: kmId, kainMasukMeter: meter, diputusOleh: unama || uname || "admin", diputusTgl: hariIniISO() }) } catch (e) { console.warn("opname:", e) } batalKainMasukDariOpname(); loadOpname() }
   const wF = warnaKain(kain)
   if (foto && wF && !wF.v.adaFoto) { try { const sebelum = { ...wF.v }
     await db.collection("katalog_foto").doc(idFotoKatalog(wF.j, wF.v)).set({ foto, jenis: wF.j.nama, kode: wF.v.kode }); wF.v.adaFoto = true; await simpanKatalog()
     catatRiwayatKatalog("foto dari kain masuk", wF.j, wF.v, sebelum, { ...wF.v }); toast("📷 Foto jadi foto katalog " + kain) } catch (e) { console.warn("foto katalog:", e) } }
-  // update stok kain
-  const kStok = (await db.collection("config").doc("stok_kain").get()).data()||{};
-  kStok[kain] = (kStok[kain]||0) + meter;
-  await db.collection("config").doc("stok_kain").set(kStok);
   toast("Kain masuk disimpan!");
   kirimProgresOrder(kmOrd);
   ["km-tgl","km-kain","km-meter","km-supplier","km-ket","km-ord","km-harga","km-foto","km-nota","km-nota-no"].forEach(id=>document.getElementById(id).value=""); _kmFotoTempel = null; _kmNotaTempel = null; kmInfoNota();
@@ -4934,6 +4949,8 @@ async function submitKainAmbil() {
     if(pcs && uk) rows.push({ukuran:uk,pcs,meter:+meter.toFixed(2),meters,meterPerPcs});
   });
   if(!rows.length) return toast("Isi minimal 1 ukuran!","w");
+  if (rows.some(r => !(Number.isInteger(r.pcs) && r.pcs > 0 && r.pcs <= 10000))) return toast("Jumlah pcs harus bilangan bulat 1–10.000","w");
+  if (rows.some(r => Object.values(r.meterPerPcs || {}).some(m => !(m > 0 && m <= 20)))) return toast("Meter per pcs harus lebih dari 0 dan masuk akal (≤ 20 m)","w");
   // Meter wajib untuk SETIAP kain di setiap ukuran yang ada pcs-nya
   const kurang = [];
   rows.filter(r=>r.pcs>0).forEach(r => kains.forEach(k => { if(!(r.meterPerPcs[k]>0)) kurang.push(r.ukuran+(kains.length>1?" ("+k+")":"")); }));
@@ -4945,14 +4962,10 @@ async function submitKainAmbil() {
   if(!cek.ok) return;
   if(!await confirm2(`Ambil ${Object.entries(meterPerKain).map(([k,m])=>m.toFixed(2)+"m "+k).join(" + ")} untuk ${op}?`)) return;
   const kaOrd = document.getElementById("ka-ord")?.value || "";
-  await fsAdd("kain_ambil",{tanggal:tgl,operator:op,kain:kains.join(" + "),kainList:kains,bagian,meterPerKain,item,rows,totalMeter:+totM.toFixed(2),ket,orderId:idOrder(kaOrd),order:namaOrder(kaOrd),...(cek.catatan?{lebihStok:cek.catatan}:{})});
-  Object.entries(meterPerKain).forEach(([k,m]) => { kStok[k] = Math.max(0,(kStok[k]||0)-m); });
-  await db.collection("config").doc("stok_kain").set(kStok);
-  // Kain yang dipegang operator cutting (pcs per item & ukuran) → jadi pilihan di Setor Guntingan
-  const sak = (await fsGet("config","stok_ambil_kain")) || {};
-  sak[op] = sak[op] || {};
-  rows.forEach(r => { if(r.pcs>0){ const k=item+"||"+r.ukuran; sak[op][k]=(sak[op][k]||0)+r.pcs; } });
-  await fsSet("config","stok_ambil_kain",sak);
+  // Catatan + stok sekaligus: kain berkurang, kain dipegang operator (pcs) bertambah
+  const dPegang = {}; rows.forEach(r => { if (r.pcs > 0) { const k = item + "||" + r.ukuran; dPegang[k] = (dPegang[k] || 0) + r.pcs } });
+  await simpanAtomik({ tambah: { col: "kain_ambil", data: {tanggal:tgl,operator:op,kain:kains.join(" + "),kainList:kains,bagian,meterPerKain,item,rows,totalMeter:+totM.toFixed(2),ket,orderId:idOrder(kaOrd),order:namaOrder(kaOrd),...(cek.catatan?{lebihStok:cek.catatan}:{})} },
+    stok: [{ doc: "stok_kain", delta: Object.fromEntries(Object.entries(meterPerKain).map(([k, m]) => [k, -m])) }, { doc: "stok_ambil_kain", pemegang: op, delta: dPegang }] });
   toast("Pengambilan kain disimpan!");
   ["ka-tgl","ka-item","ka-ket","ka-ord"].forEach(id=>document.getElementById(id).value="");
   document.getElementById("ka-ord-info").textContent = "";
@@ -5340,7 +5353,7 @@ async function terapkanNolLama() {
   const data = (await fsGet("config", "stok_jahitan")) || {}, alasan = `Stok lama: Ambil Jahitan sebelum ${fmtTgl(upahSetorMulai())} tidak pernah dicatat disetor (pencatatan lama) — dinolkan`;
   const log = [];
   _nolRencana.forEach(r => { const peta = data[r.pj] = data[r.pj] || {}; const dari = +(peta[r.kunci] || 0), ke = Math.max(0, dari - r.kurang); peta[r.kunci] = ke; log.push({ pj: r.pj, kunci: r.kunci, dari, ke }); });
-  await fsSet("config", "stok_jahitan", data);
+  { const bt = db.batch(), ubah = {}; log.forEach(l => { (ubah[l.pj] = ubah[l.pj] || {})[l.kunci] = l.ke }); bt.set(db.collection("config").doc("stok_jahitan"), ubah, { merge: true }); await bt.commit() }
   for (const l of log) await fsAdd("koreksi_stok", { jenis: "jahitan", pemegang: l.pj, kunci: l.kunci, dari: l.dari, ke: l.ke, alasan, fotos: [], oleh: unama || uname || "admin", tanggal: hariIniISO() });
   toast(`✅ ${log.length} baris stok jahitan lama dinolkan`); _nolRencana = null; nolkanStokLama();
 }
