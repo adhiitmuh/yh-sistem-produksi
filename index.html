@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#034543">
 <title>Young Harmonis Production</title>
 <style>
-:root{--bg:#022b2a;--s:#034543;--s2:#022b2a;--s3:#02312f;--b:rgba(255,251,213,.13);--b2:rgba(255,251,213,.22);--a:#FFFBD5;--adim:rgba(255,251,213,.12);--g:#4db6ac;--gdim:rgba(77,182,172,.12);--bl:#2eb8b4;--p:#4db6ac;--pdim:rgba(77,182,172,.12);--r:#f87171;--rdim:rgba(248,113,113,.12);--gold:#FFFBD5;--golddim:rgba(255,251,213,.12);--t:#FAFAFA;--t2:rgba(250,250,250,.52);--f:"Raleway",system-ui,sans-serif;--m:"JetBrains Mono","Courier New",monospace;--rad:12px;--rads:8px;--radl:16px}
+:root{--on-a:#0a0a0a;--on-g:#0a0a0a;--gold-bg:#eab308;--on-gold:#0a0a0a;--bg:#022b2a;--s:#034543;--s2:#022b2a;--s3:#02312f;--b:rgba(255,251,213,.13);--b2:rgba(255,251,213,.22);--a:#FFFBD5;--adim:rgba(255,251,213,.12);--g:#4db6ac;--gdim:rgba(77,182,172,.12);--bl:#2eb8b4;--p:#4db6ac;--pdim:rgba(77,182,172,.12);--r:#f87171;--rdim:rgba(248,113,113,.12);--gold:#FFFBD5;--golddim:rgba(255,251,213,.12);--t:#FAFAFA;--t2:rgba(250,250,250,.52);--f:"Raleway",system-ui,sans-serif;--m:"JetBrains Mono","Courier New",monospace;--rad:12px;--rads:8px;--radl:16px}
 body.light{--bg:#FFFBD5;--s:#FAFAFA;--s2:#FFFBD5;--s3:#fff8c5;--b:rgba(3,69,67,.15);--b2:rgba(3,69,67,.28);--t:#282828;--t2:#034543;--a:#034543;--adim:rgba(3,69,67,.1);--g:#034543;--gdim:rgba(3,69,67,.1);background:linear-gradient(135deg,#FFFBD5 0%,#EEF9F6 45%,#FFFEF0 100%)}
 body.light .card{background:linear-gradient(145deg,#FFFFFF 0%,#F3FDFB 100%)}
 body.light .sc{background:linear-gradient(145deg,#FFFFFF 0%,#EDF9F6 100%)}
@@ -255,7 +255,7 @@ tr:hover td{background:rgba(255,251,213,.04)}
 
 /* ═════ TEMA HARMONI — tampilan sama seperti Custom Order (hanya gaya, tidak mengubah data) ═════ */
 :root{--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--m:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-body.light{--bg:#f6faf7;--s:#FAFAFA;--s2:#ffffff;--s3:#f4f8f5;--b:rgba(3,69,67,.10);--b2:rgba(3,69,67,.2);--t:#282828;--t2:rgba(3,69,67,.62);--a:#034543;--adim:rgba(3,69,67,.07);--g:#047857;--gdim:#ecfdf5;--p:#034543;--pdim:rgba(3,69,67,.07);--r:#b91c1c;--rdim:#fef2f2;--gold:#92400e;--golddim:#fef3c7;--rad:12px;--rads:10px;--radl:14px;
+body.light{--on-a:#ffffff;--on-g:#ffffff;--gold-bg:#fde68a;--on-gold:#78350f;--bg:#f6faf7;--s:#FAFAFA;--s2:#ffffff;--s3:#f4f8f5;--b:rgba(3,69,67,.10);--b2:rgba(3,69,67,.2);--t:#282828;--t2:rgba(3,69,67,.62);--a:#034543;--adim:rgba(3,69,67,.07);--g:#047857;--gdim:#ecfdf5;--p:#034543;--pdim:rgba(3,69,67,.07);--r:#b91c1c;--rdim:#fef2f2;--gold:#92400e;--golddim:#fef3c7;--rad:12px;--rads:10px;--radl:14px;
   background:linear-gradient(150deg,#edfaf3 0%,#fffde8 35%,#fff8c2 100%)!important;background-attachment:fixed!important}
 /* Sidebar hijau polos seperti Custom Order */
 body.light #sidebar{background:#034543;border-right:none}
@@ -302,7 +302,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 body.light .ukin{padding:5px 2px;font-size:13px;border-radius:8px}
 /* Tombol: bulat (pill) seperti Custom Order */
 body.light .btn:hover,body.light .btsm:hover,body.light .bexp:hover{transform:none}
-body.light .btp,body.light .btp2,body.light .btsm,body.light .lg-btn{background:#034543;color:#FFFBD5;border-radius:999px;box-shadow:none;font-weight:600}
+body.light .btp,body.light .btp2,body.light .btsm,body.light .lg-btn{background:#034543;color:#ffffff;border-radius:999px;box-shadow:none;font-weight:600}
 body.light .btp:hover,body.light .btp2:hover,body.light .btsm:hover{background:#023432;box-shadow:none!important}
 body.light .btg,body.light .bxlsx{background:#047857;color:#fff;border-radius:999px;box-shadow:none;font-weight:600}
 body.light .btg:hover,body.light .bxlsx:hover{background:#065f46}
@@ -711,7 +711,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <div class="sec" id="s-stok">
   <div class="ph"><div class="pt">📊 Stok</div><div class="ps">Monitor stok dari guntingan, jahitan, hingga barang jadi</div></div>
   <div style="display:flex;gap:4px;margin-bottom:14px;background:var(--s2);padding:4px;border-radius:10px;border:1px solid var(--b)">
-    <button id="stab-ringkas" onclick="switchStokTab('ringkas')" style="flex:1;padding:8px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:var(--a);color:#0a0a0a;transition:all .15s">📈 Ringkasan</button>
+    <button id="stab-ringkas" onclick="switchStokTab('ringkas')" style="flex:1;padding:8px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:var(--a);color:var(--on-a);transition:all .15s">📈 Ringkasan</button>
     <button id="stab-gunting" onclick="switchStokTab('gunting')" style="flex:1;padding:8px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);transition:all .15s">✂️ Guntingan</button>
     <button id="stab-jahitan" onclick="switchStokTab('jahitan')" style="flex:1;padding:8px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);transition:all .15s">🪡 Jahitan</button>
     <button id="stab-produksi" onclick="switchStokTab('produksi')" style="flex:1;padding:8px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);transition:all .15s">📦 Produksi</button>
@@ -778,7 +778,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <div class="sec" id="s-ringkasan">
   <div class="ph"><div class="pt">📈 Ringkasan</div><div class="ps">Upah, kasbon, pembayaran & saldo per orang</div></div>
   <div style="display:flex;gap:4px;margin-bottom:14px;background:var(--s2);padding:4px;border-radius:10px;border:1px solid var(--b)">
-    <button id="rtab-semua" onclick="switchRingTab('semua')" style="flex:1;padding:7px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:var(--a);color:#0a0a0a;transition:all .15s">👥 Semua</button>
+    <button id="rtab-semua" onclick="switchRingTab('semua')" style="flex:1;padding:7px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:var(--a);color:var(--on-a);transition:all .15s">👥 Semua</button>
     <button id="rtab-penjahit" onclick="switchRingTab('penjahit')" style="flex:1;padding:7px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);transition:all .15s">🪡 Penjahit</button>
     <button id="rtab-cutting" onclick="switchRingTab('cutting')" style="flex:1;padding:7px;border:none;border-radius:8px;font-family:var(--f);font-size:12px;font-weight:700;cursor:pointer;background:transparent;color:var(--t2);transition:all .15s">✂️ Operator Cutting</button>
   </div>
@@ -788,7 +788,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Barang yang dicatat dua kali — di <b>Ambil Jahitan</b> dan lagi di <b>Setor Jahitan</b> (penjahit, item & ukuran sama) — upahnya hanya dihitung sekali. Pekerjaan yang hanya dicatat di Ambil Jahitan tetap dihitung. Cek di sini sebelum membayar.</div>
     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:12px;margin-bottom:8px">Upah penjahit hanya dari <b>Setor Jahitan</b> mulai <input type="date" id="upah-batas" style="width:auto;padding:5px 8px"> <button class="btsm" onclick="simpanBatasUpah()">Simpan</button> <span style="color:var(--t2)">— Ambil sebelum tanggal ini tetap berupah (cara pencatatan lama).</span></div>
     <button class="btsm" onclick="cekUpahDobel()">🔍 Cek sekarang</button>
-    <button class="btsm" id="btn-nol-lama" style="display:none;background:var(--gold,#eab308);color:#0a0a0a" onclick="nolkanStokLama()">🧹 Nolkan stok jahitan lama</button>
+    <button class="btsm" id="btn-nol-lama" style="display:none;background:var(--gold-bg);color:var(--on-gold)" onclick="nolkanStokLama()">🧹 Nolkan stok jahitan lama</button>
     <div id="nol-lama-hasil" style="margin-top:10px"></div>
     <div id="cek-dobel-hasil" style="margin-top:10px"></div>
   </div>
@@ -928,12 +928,12 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="ct">⚠ Item tanpa upah</div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Item yang sudah disetor (guntingan / jahitan) tapi upahnya masih Rp 0 karena belum ada di daftar upah. Isi upahnya, lalu tekan <b>Hitung ulang upah Rp 0</b> supaya setoran lama ikut terisi.</div>
     <div id="upah-kosong-list"><div class="empty" style="padding:8px">Memuat…</div></div>
-    <button class="btsm" style="margin-top:8px;background:var(--gold,#eab308);color:#0a0a0a" onclick="hitungUlangUpahNol()">🔄 Hitung ulang upah Rp 0</button>
+    <button class="btsm" style="margin-top:8px;background:var(--gold-bg);color:var(--on-gold)" onclick="hitungUlangUpahNol()">🔄 Hitung ulang upah Rp 0</button>
   </div>
   <div class="card" id="backfill-card" style="display:none">
     <div class="ct">🔧 Backfill Upah Gunting</div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:12px">Hitung ulang total upah semua setoran guntingan lama menggunakan <b>upah_gunting terbaru</b> di daftar item. Jalankan setelah mengisi upah_gunting untuk item yang sebelumnya 0.</div>
-    <button onclick="backfillGuntingUpah()" style="padding:9px 20px;background:var(--gold,#eab308);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">🔧 Isi Upah Gunting yang Rp 0</button>
+    <button onclick="backfillGuntingUpah()" style="padding:9px 20px;background:var(--gold-bg);color:var(--on-gold);border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">🔧 Isi Upah Gunting yang Rp 0</button>
   </div>
   <div class="card"><div class="ct">🏭 Informasi Konveksi</div>
     <div class="fg" style="margin-bottom:10px"><label>Nama Konveksi</label><input type="text" id="s-nama"></div>
@@ -1048,7 +1048,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="fg" style="margin-bottom:14px"><label>Keterangan</label><input type="text" id="etx-ket" placeholder="..."></div>
     <div style="display:flex;gap:8px">
       <button onclick="closeEtx()" style="flex:1;padding:9px;background:transparent;border:1px solid var(--b);color:var(--t2);border-radius:var(--rads);font-family:var(--f);font-size:12px;cursor:pointer">Batal</button>
-      <button onclick="saveEtx()" style="flex:2;padding:9px;background:var(--a);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">💾 Simpan</button>
+      <button onclick="saveEtx()" style="flex:2;padding:9px;background:var(--a);color:var(--on-a);border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">💾 Simpan</button>
     </div>
   </div>
 </div>
@@ -1073,7 +1073,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="fg" style="margin-bottom:8px"><label>Email</label><input type="email" id="l-u" placeholder="admin@gmail.com" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <div class="fg" style="margin-bottom:10px"><label>Password</label><input type="password" id="l-pw" onkeydown="if(event.key==='Enter')doLogin()"></div>
     <div class="merr" id="l-err"></div>
-    <button onclick="doLogin()" style="width:100%;padding:9px;background:var(--a);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:6px">Masuk</button>
+    <button onclick="doLogin()" style="width:100%;padding:9px;background:var(--a);color:var(--on-a);border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer;margin-bottom:6px">Masuk</button>
     <button onclick="closeLogin()" style="width:100%;padding:7px;background:transparent;border:1px solid var(--b);color:var(--t2);border-radius:var(--rads);font-family:var(--f);font-size:12px;cursor:pointer">Tutup</button>
   </div>
 </div>
@@ -1137,7 +1137,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
       </div>
     </div>
     <div id="rdet-footer" style="padding:12px 20px;border-top:1px solid var(--b);flex-shrink:0;display:none">
-      <button id="rdet-bayar-btn" onclick="bayarSekarang()" style="width:100%;padding:11px;background:var(--g);color:#0a0a0a;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:800;cursor:pointer">💸 Bayar Sekarang</button>
+      <button id="rdet-bayar-btn" onclick="bayarSekarang()" style="width:100%;padding:11px;background:var(--g);color:var(--on-g);border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:800;cursor:pointer">💸 Bayar Sekarang</button>
     </div>
   </div>
 </div>
@@ -1698,7 +1698,7 @@ async function loadKainUsulan() {
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--bd,#333)">
       <div><b>${escH(u.nama)}</b><div style="font-size:11px;color:var(--t2)">Diusulkan oleh ${escH(u.createdByNama || "—")}</div></div>
       ${isAdmin
-        ? `<div style="display:flex;gap:6px"><button class="btn-del" style="background:var(--g);color:#0a0a0a" onclick="setujuiKain('${u._id}')">✓ Setujui</button><button class="btn-del" onclick="tolakKain('${u._id}')">✕ Tolak</button></div>`
+        ? `<div style="display:flex;gap:6px"><button class="btn-del" style="background:var(--g);color:var(--on-g)" onclick="setujuiKain('${u._id}')">✓ Setujui</button><button class="btn-del" onclick="tolakKain('${u._id}')">✕ Tolak</button></div>`
         : `<span style="font-size:11px;color:var(--t2)">Menunggu Admin</span>${tombolMintaAdmin("Usulan nama kain baru menunggu persetujuan", u.nama, "kain-masuk", { isi: "usulan-kain" })}`}
     </div>`).join("");
 }
@@ -2994,7 +2994,7 @@ async function loadKatalog() {
   if (bolehKatalog()) {
     alat.style.display = "flex"
     alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>${isOwner ? `<button class="btsm" onclick="riwayatKatalog()">🕘 Riwayat / kembalikan</button>` : ""}<button class="btsm" onclick="tambahJenisKain()">+ Jenis kain</button><button class="btsm" onclick="tambahWarnaKain()">+ Warna</button>`
-      + KATALOG_SIAP.filter(k => !katalog.jenis.some(j => j.nama.toUpperCase() === k.nama)).map(k => `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="imporKatalog('${escH(k.nama)}')">⬇ Impor katalog ${escH(k.nama)} (${k.jumlah} warna)</button>`).join("")
+      + KATALOG_SIAP.filter(k => !katalog.jenis.some(j => j.nama.toUpperCase() === k.nama)).map(k => `<button class="btsm" style="background:var(--g);color:var(--on-g)" onclick="imporKatalog('${escH(k.nama)}')">⬇ Impor katalog ${escH(k.nama)} (${k.jumlah} warna)</button>`).join("")
   } else { alat.style.display = katalog.jenis.length ? "flex" : "none"; alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>` }
   renderKatalog()
 }
@@ -3007,7 +3007,7 @@ function renderKatalog() {
       if (hanyaStok && !(stok > 0)) return
       if (q && !(`${j.nama} ${v.kode} ${v.ket || ""}`.toUpperCase().includes(q))) return
       daftar.push({ i, k, j, v, stok }) }) })
-  document.getElementById("kt-tab").innerHTML = katalog.jenis.length > 0 ? [["", "Semua"], ...katalog.jenis.map((j, i) => [String(i), j.nama])].map(([v, l]) => `<button class="btsm" onclick="document.getElementById('kt-jenis').value='${v}';renderKatalog()" style="${String(ji ?? "") === v ? "background:var(--g);color:#0a0a0a;font-weight:800" : "opacity:.75"}">${escH(l)}${v !== "" ? " · " + (katalog.jenis[+v].varian || []).length : ""}</button>`).join("") : ""
+  document.getElementById("kt-tab").innerHTML = katalog.jenis.length > 0 ? [["", "Semua"], ...katalog.jenis.map((j, i) => [String(i), j.nama])].map(([v, l]) => `<button class="btsm" onclick="document.getElementById('kt-jenis').value='${v}';renderKatalog()" style="${String(ji ?? "") === v ? "background:var(--g);color:var(--on-g);font-weight:800" : "opacity:.75"}">${escH(l)}${v !== "" ? " · " + (katalog.jenis[+v].varian || []).length : ""}</button>`).join("") : ""
   document.getElementById("kt-info").textContent = katalog.jenis.length ? `${daftar.length} warna ditampilkan` + (bolehKatalog() ? " · ketuk warna untuk lihat/ubah" : " · ketuk warna untuk lihat detail") : (bolehKatalog() ? "Katalog masih kosong — tekan tombol Impor katalog atau + Jenis kain." : "Katalog belum diimpor — minta Admin membuka menu 🎨 Katalog Kain lalu menekan tombol ⬇ Impor katalog.")
   document.getElementById("kt-grid").innerHTML = daftar.slice(0, 600).map(x => `<div onclick="detailWarna(${x.i},${x.k})" style="cursor:pointer;border:1px solid var(--b);border-radius:10px;overflow:hidden;background:var(--s1,#fff)">
       <div style="height:54px;background:${escH(x.v.hex || "#ccc")}"></div>
@@ -3272,7 +3272,7 @@ async function pilihDariKatalog(setelah) {
   document.body.appendChild(bg)
   let pkJ = 0
   const isi = () => { const q = bg.querySelector("#pk-cari").value.trim().toUpperCase(); const out = []
-    bg.querySelector("#pk-tab").innerHTML = katalog.jenis.map((j, i) => `<button class="btsm" data-j="${i}" style="${i === pkJ ? "background:var(--g);color:#0a0a0a;font-weight:800" : "opacity:.75"}">${escH(j.nama)}</button>`).join("")
+    bg.querySelector("#pk-tab").innerHTML = katalog.jenis.map((j, i) => `<button class="btsm" data-j="${i}" style="${i === pkJ ? "background:var(--g);color:var(--on-g);font-weight:800" : "opacity:.75"}">${escH(j.nama)}</button>`).join("")
     bg.querySelectorAll("#pk-tab [data-j]").forEach(b => b.onclick = () => { pkJ = +b.dataset.j; isi() })
     katalog.jenis.forEach((j, i) => { if (i !== pkJ && !q) return; (j.varian || []).forEach((v, k) => { if (!q || `${j.nama} ${v.kode} ${v.ket || ""}`.toUpperCase().includes(q)) out.push({ i, k, j, v }) }) })
     bg.querySelector("#pk-grid").innerHTML = out.slice(0, 400).map(x => { const st = +(_stokKatalog[namaKainKatalog(x.j, x.v)] || 0)
@@ -3339,7 +3339,7 @@ async function loadOpname() {
     + (menunggu.length ? `<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;margin-bottom:4px">Menunggu persetujuan Admin (${menunggu.length})</div>` + menunggu.map(o => { const w = warnaKain(o.kain), sel = +(o.hitung - o.sistem).toFixed(2)
       return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
         <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b>${o.dugaMasukTerlewat ? ` <span style="color:#f59e0b;font-weight:700">· staff: ada kain datang belum dicatat</span>` : ""}${role === "admin" ? ` · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b>` : ""}<br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
-        ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${escH(o.kain)}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
+        ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:var(--on-g)" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${escH(o.kain)}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
 }
 function opInfo() {
   const k = document.getElementById("op-kain").value, m = document.getElementById("op-meter").value, el = document.getElementById("op-info")
@@ -3889,7 +3889,7 @@ async function loadQCTunggu() {
       <div><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b>${d.operator ? " — " + escH(d.operator) : ""} <span style="font-size:11px;color:var(--t2)">· dikirim ${escH(d.createdByNama || "staff")}</span></div>
       <div>${itemsBadge((d.items||[]).map(i=>({nama:i.nama,ukuran:i.ukuran,qty:"✔"+i.ok+" ✘"+i.reject})))}</div>
       ${d.totalReject ? `<div style="font-size:12px;color:var(--r);font-weight:700">✘ ${d.totalReject} reject — ${escH(d.alasanReject||"")}</div>` : ""}${fotoThumb(d.fotos)}
-      ${role === "admin" ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusQC('${d._id}',true)">✓ Setujui & masukkan stok</button><button class="btsm" onclick="putusQC('${d._id}',false)">✕ Tolak</button></div>` : `<div style="font-size:11px;color:var(--t2);margin-top:4px">Menunggu Admin</div>`}
+      ${role === "admin" ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btsm" style="background:var(--g);color:var(--on-g)" onclick="putusQC('${d._id}',true)">✓ Setujui & masukkan stok</button><button class="btsm" onclick="putusQC('${d._id}',false)">✕ Tolak</button></div>` : `<div style="font-size:11px;color:var(--t2);margin-top:4px">Menunggu Admin</div>`}
     </div>`).join("") + "</div>"
 }
 async function putusQC(id, setuju) {
@@ -4209,11 +4209,11 @@ async function loadBayarHist() {
       const rincian = pk>0 ? `<div style="font-size:11px;color:var(--t2);margin-top:2px">TF ${fmtRp(jml)} · Potong kasbon ${fmtRp(pk)}</div>` : "";
       const by = d.createdByNama||d.createdBy||"—";
       const actions = isAdmin ? `<div style="display:flex;gap:6px;margin-top:8px">
-        <button class="btn-del" style="background:var(--g);color:#0a0a0a" onclick="verifikasiBayar('${d._id}')">✓ Verifikasi</button>
+        <button class="btn-del" style="background:var(--g);color:var(--on-g)" onclick="verifikasiBayar('${d._id}')">✓ Verifikasi</button>
         <button class="btn-del" onclick="tolakBayar('${d._id}')">✗ Tolak</button>
       </div>` : `<div style="font-size:11px;color:var(--t2);margin-top:6px">⏳ Menunggu verifikasi admin</div>`;
       return `<div class="card" style="border-left:3px solid var(--gold)">
-        <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b> — ${fmtRp(total)} <span style="font-size:10px;background:var(--gold);color:#0a0a0a;padding:2px 7px;border-radius:8px;font-weight:700;margin-left:6px">PENDING</span></div>
+        <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b> — ${fmtRp(total)} <span style="font-size:10px;background:var(--gold-bg);color:var(--on-gold);padding:2px 7px;border-radius:8px;font-weight:700;margin-left:6px">PENDING</span></div>
         ${rincian}
         <div style="font-size:11px;color:var(--t2);margin-top:2px">Diinput oleh: ${escH(by)}</div>
         ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
@@ -4331,7 +4331,7 @@ function switchRingTab(tab) {
   ringTab = tab;
   ["semua","penjahit","cutting"].forEach(t=>{
     const btn = document.getElementById("rtab-"+t);
-    if(btn){ btn.style.background = t===tab?"var(--a)":"transparent"; btn.style.color = t===tab?"#0a0a0a":"var(--t2)"; }
+    if(btn){ btn.style.background = t===tab?"var(--a)":"transparent"; btn.style.color = t===tab?"var(--on-a)":"var(--t2)"; }
   });
   renderRingkasan();
 }
@@ -4463,7 +4463,7 @@ function showRingDetail(name) {
   document.getElementById("rdet-by").innerHTML = bySorted.length ? bySorted.map(d=>{
     const total = (d.jumlah||0) + (d.potong_kasbon||0);
     const isPending = d.status === "pending";
-    const badge = isPending ? `<span style="font-size:9px;background:var(--gold);color:#0a0a0a;padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">PENDING</span>`
+    const badge = isPending ? `<span style="font-size:9px;background:var(--gold-bg);color:var(--on-gold);padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">PENDING</span>`
       : d.status === "ditolak" ? `<span style="font-size:9px;background:var(--r);color:#fff;padding:1px 6px;border-radius:6px;font-weight:700;margin-left:5px">DITOLAK</span>` : "";
     const rinc = d.potong_kasbon>0 ? `<div style="font-size:10px;color:var(--t2);margin-top:2px">TF ${fmtRp(d.jumlah||0)} · Potong kasbon ${fmtRp(d.potong_kasbon||0)}</div>` : "";
     return `<div class="rdet-money-item" style="border-left-color:${isPending?"var(--gold)":"var(--bl)"}">
@@ -4558,7 +4558,7 @@ function switchStokTab(tab) {
   tabs.forEach(t=>{
     const btn = document.getElementById("stab-"+t);
     const panel = document.getElementById("stok-panel-"+t);
-    if(btn){ btn.style.background = t===tab?"var(--a)":"transparent"; btn.style.color = t===tab?"#0a0a0a":"var(--t2)"; }
+    if(btn){ btn.style.background = t===tab?"var(--a)":"transparent"; btn.style.color = t===tab?"var(--on-a)":"var(--t2)"; }
     if(panel) panel.style.display = t===tab?"":"none";
   });
   if(tab==="ringkas") { loadStokRingkas(); const m = document.getElementById("rk-massal"); if (m) m.style.display = isOwner ? "" : "none"; }
