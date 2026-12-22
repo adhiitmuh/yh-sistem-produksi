@@ -1246,7 +1246,7 @@ function showConfirm(title, items, onConfirm, icon="💾") {
   if (typeof items === "string") {
     h = `<div style="font-size:13px;color:var(--t2);text-align:center;padding:4px 0">${items}</div>`;
   } else {
-    items.forEach(it => { if (it.val) h += `<div class="cfm-body-item"><div class="cfm-body-label">${it.label}</div><div class="cfm-body-val">${it.val}</div></div>`; });
+    items.forEach(it => { if (it.val) h += `<div class="cfm-body-item"><div class="cfm-body-label">${escH(it.label)}</div><div class="cfm-body-val">${escH(it.val)}</div></div>`; });
   }
   document.getElementById("cfm-body").innerHTML = h;
   cfmCallback = onConfirm;
@@ -1640,7 +1640,7 @@ async function delOp(i) {
 async function renderKainTags() {
   const el = document.getElementById("kain-tags");
   if (!el) return;
-  el.innerHTML = (settings.kain||[]).map(k => `<div class="tg">${k.nama}<span class="tgd" onclick="delKainMaster('${k.nama}')">×</span></div>`).join("");
+  el.innerHTML = (settings.kain||[]).map(k => `<div class="tg">${escH(k.nama)}<span class="tgd" onclick="delKainMaster('${escH(k.nama)}')">×</span></div>`).join("");
 }
 async function addKainMaster() {
   const n = document.getElementById("s-newkain").value.trim();
@@ -1708,7 +1708,7 @@ async function tolakKain(id) {
 }
 function loadKainList() {
   const list = settings.kain || [];
-  const opts = "<option value=''>— Pilih —</option>" + list.map(k => `<option>${k.nama}</option>`).join("");
+  const opts = "<option value=''>— Pilih —</option>" + list.map(k => `<option>${escH(k.nama)}</option>`).join("");
   ["km-kain"].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = opts; });
   if (!document.querySelector("#ka-kain-list .ka-kr")) addKaKain(); else document.querySelectorAll("#ka-kain-list .ka-kain-sel").forEach(sel => { const v = sel.value; sel.innerHTML = opts; sel.value = v; });
 }
@@ -1724,7 +1724,7 @@ function renderItemTable() {
   w.innerHTML = `<table class="itbl itbl-besar"><thead><tr><th>#</th><th>Nama</th><th>Upah Jahit</th><th>Upah Gunting</th><th>Tipe</th><th></th></tr></thead><tbody>
     ${itemMaster.map((it,i) => `<tr>
       <td style="color:var(--t2);font-size:13px">${i+1}</td>
-      <td><input value="${it.nama}" onchange="itemMaster[${i}].nama=this.value.trim();saveIM()" style="padding:8px 10px;font-size:15px;background:var(--s2);border:1px solid var(--b);border-radius:5px;color:var(--t);font-family:var(--f);width:100%"></td>
+      <td><input value="${escH(it.nama)}" onchange="itemMaster[${i}].nama=this.value.trim();saveIM()" style="padding:8px 10px;font-size:15px;background:var(--s2);border:1px solid var(--b);border-radius:5px;color:var(--t);font-family:var(--f);width:100%"></td>
       <td><input type="number" value="${it.upah}" onchange="itemMaster[${i}].upah=+this.value;saveIM()" style="padding:8px 10px;font-size:15px;text-align:right;background:var(--s2);border:1px solid var(--b);border-radius:5px;color:var(--t);font-family:var(--m);width:120px" min="0"></td>
       <td><input type="number" value="${it.upah_gunting||0}" onchange="itemMaster[${i}].upah_gunting=+this.value;saveIM()" style="padding:8px 10px;font-size:15px;text-align:right;background:var(--s2);border:1px solid var(--b);border-radius:5px;color:var(--t);font-family:var(--m);width:120px" min="0"></td>
       <td><select onchange="itemMaster[${i}].type=this.value;saveIM()" style="padding:8px 10px;font-size:15px;background:var(--s2);border:1px solid var(--b);border-radius:5px;color:var(--t);font-family:var(--f)"><option value="umum" ${it.type==="umum"?"selected":""}>Umum</option><option value="sekolah_baju" ${it.type==="sekolah_baju"?"selected":""}>Baju Sekolah</option><option value="sekolah_celana" ${it.type==="sekolah_celana"?"selected":""}>Celana/Rok</option></select></td>
@@ -1840,7 +1840,7 @@ function acShow(inp, bid, hasU) {
   if (!ms.length && q.length<2) { dd.style.display="none"; return; }
   acAct[bid] = -1;
   const isG = bid[0]==="g";
-  let h = ms.slice(0,8).map(it=>{ const u=isG?(it.upah_gunting||0):it.upah; return `<div class="aci" data-bid="${bid}" data-nama="${it.nama}" data-upah="${u}" data-type="${it.type}" onmousedown="acSel(event)"><span class="acin">${it.nama}</span>${hasU&&u?`<span class="acip">Rp ${fmt(u)}</span>`:""}</div>`; }).join("");
+  let h = ms.slice(0,8).map(it=>{ const u=isG?(it.upah_gunting||0):it.upah; return `<div class="aci" data-bid="${bid}" data-nama="${escH(it.nama)}" data-upah="${u}" data-type="${it.type}" onmousedown="acSel(event)"><span class="acin">${escH(it.nama)}</span>${hasU&&u?`<span class="acip">Rp ${fmt(u)}</span>`:""}</div>`; }).join("");
   const ex = itemMaster.find(i=>i.nama.toLowerCase()===q);
   if (!ex && q.length>=2) h+=`<div class="aci" data-bid="${bid}" data-nama="${inp.value.trim()}" data-upah="0" data-type="umum" data-new="1" onmousedown="acSel(event)"><span class="acnw">+ Tambah "${inp.value.trim()}"</span></div>`;
   dd.innerHTML = h; dd.style.display="block";
@@ -2190,7 +2190,7 @@ function pilihDari(pre, item) {
     <div class="uksec"><div class="ukgl">Jumlah per Ukuran (tidak boleh melebihi yang tersedia)</div><div class="ukgrid">${Object.entries(uk).map(([u,q])=>`<div class="uki"><div class="ukl">${escH(u)}</div><input type="number" class="ukin" data-ukuran="${escH(u)}" min="0" max="${q}" value="${q}" oninput="${cfg.fn}()"><div style="font-size:9px;color:var(--t2);text-align:center">maks ${q}</div></div>`).join("")}</div></div>
     <div style="margin-top:5px;font-size:11px;font-family:var(--m);font-weight:700;color:var(--g)" id="ibt-${bid}"></div>
     ${upah ? (cari.mirip ? `<div style="font-size:10px;color:var(--t2);margin-top:3px">Upah memakai daftar "${escH(cari.im.nama)}"</div>` : "")
-      : `<div style="font-size:11px;color:#c2410c;background:#fff7ed;border-radius:6px;padding:5px 8px;margin-top:5px">⚠ Upah ${pre === "g" ? "gunting" : "jahit"} untuk <b>${escH(item)}</b> belum diatur Pak Adi — setoran tetap tersimpan, upah dihitung setelah Pak Adi mengisi daftar upah${role === "admin" ? " (isi di kolom Upah/pcs di atas, atau di Pengaturan → Daftar Item)" : ""}.<br>${tombolMintaAdmin(`Upah ${pre === "g" ? "GUNTING" : "JAHIT"} belum diatur untuk item: ${item}`, "", "setting", { isi: "upah", item })}</div>`}`;
+      : `<div style="font-size:11px;color:#c2410c;background:#fff7ed;border-radius:6px;padding:5px 8px;margin-top:5px">⚠ Upah ${pre === "g" ? "gunting" : "jahit"} untuk <b>${escH(item)}</b> belum diatur Pak Adi — setoran tetap tersimpan, upah dihitung setelah Pak Adi mengisi daftar upah${role === "admin" ? " (isi di kolom Upah/pcs di atas, atau di Pengaturan → Daftar Item)" : ""}.<br>${tombolMintaAdmin(`Upah ${pre === "g" ? "GUNTING" : "JAHIT"} belum diatur untuk item: ${escH(item)}`, "", "setting", { isi: "upah", item })}</div>`}`;
   c.appendChild(div);
   window[cfg.fn]();
   if (pre === "j") tebakOrderJahit(document.getElementById("j-pjt").value, item).catch(() => {});
@@ -2410,7 +2410,7 @@ async function rencanaBalik(col, d) {
   }
   if (col === "kain_masuk") {
     const ks = await ambil("stok_kain"), ada = +(ks[d.kain] || 0), m = +d.meter || 0
-    return { ok: true, peringatan: ada < m ? `Stok ${d.kain} sekarang ${ada} m, kurang dari ${m} m yang ditarik — sebagian kain sudah dipakai, stok akan minus (kelihatan di daftar stok).` : "",
+    return { ok: true, peringatan: ada < m ? `Stok ${escH(d.kain)} sekarang ${ada} m, kurang dari ${m} m yang ditarik — sebagian kain sudah dipakai, stok akan minus (kelihatan di daftar stok).` : "",
       stok: [{ doc: "stok_kain", delta: { [d.kain]: -m } }], ringkas: `stok ${d.kain} −${m} m` }
   }
   if (col === "qc") {
@@ -2475,7 +2475,7 @@ async function loadHapusLama() {
         <div><b>${namaHapus(h)}</b> · ${fmtTgl(d.tanggal || d.tgl)} · ${escH(d.orang || d.operator || d.penjahit || d.dari || "")}${d.totalPcs ? " · " + d.totalPcs + " pcs" : ""}${d.meterPerKain ? " · " + Object.entries(d.meterPerKain).map(([k, m]) => m + " m " + escH(k)).join(", ") : ""}</div>
         <div style="color:var(--t2)">${isi}</div>
         <div style="color:var(--t2)">Diinput ${escH(d.createdByNama || "-")} · dihapus ${escH(h.olehNama || "-")} ${fmtTgl(h.tanggal)}${h.alasan ? " · alasan: " + escH(h.alasan) : " · tanpa alasan"}</div>
-        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button class="btsm" onclick="putusHapusLama(${n},'pulihkan')">↩️ Pulihkan</button>${stok ? `<button class="btsm" onclick="putusHapusLama(${n},'balik')">🔄 Balik stok</button>` : ""}<button class="btsm" onclick="putusHapusLama(${n},'beres')">✓ Sudah beres</button></div></div>` }).join("")}</div>`
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:5px"><button class="btsm" onclick="putusHapusLama(${escH(n)},'pulihkan')">↩️ Pulihkan</button>${stok ? `<button class="btsm" onclick="putusHapusLama(${escH(n)},'balik')">🔄 Balik stok</button>` : ""}<button class="btsm" onclick="putusHapusLama(${escH(n)},'beres')">✓ Sudah beres</button></div></div>` }).join("")}</div>`
 }
 async function putusHapusLama(n, aksi) {
   if (role !== "admin") return
@@ -2831,7 +2831,7 @@ async function loadKoreksiUsulan() {
     const st = d.status === "pending" ? '<span style="color:#d97706;font-weight:700">Menunggu</span>' : d.status === "disetujui" ? '<span style="color:var(--g);font-weight:700">✓ Disetujui</span>' : '<span style="color:var(--r);font-weight:700">✗ Ditolak</span>';
     return `<div style="border:1px solid var(--b);border-left:3px solid ${d.status === "pending" ? "#d97706" : d.status === "disetujui" ? "var(--g)" : "var(--r)"};border-radius:var(--rads);padding:8px 10px;margin-bottom:6px;font-size:12px">
       <div style="display:flex;justify-content:space-between;gap:8px"><span><b>${escH(ksNamaJenis[d.jenis] || d.jenis)}</b>${cfgN(d.jenis) && d.pemegang ? " (" + escH(d.pemegang) + ")" : ""} · ${escH(String(d.kunci).replace("||", " "))}</span>${st}</div>
-      <div style="margin-top:2px">Dari <b>${d.dari}</b> → <b>${d.ke}</b> · ${escH(d.alasan || "")}</div>
+      <div style="margin-top:2px">Dari <b>${escH(d.dari)}</b> → <b>${escH(d.ke)}</b> · ${escH(d.alasan || "")}</div>
       <div style="color:var(--t2)">Diajukan ${escH(d.createdByNama || "—")} · ${fmtTgl(d.tanggal)}${d.status !== "pending" ? ` · diputus ${escH(d.diputusOleh || "-")}${d.alasanTolak ? " — " + escH(d.alasanTolak) : ""}` : ""}</div>
       ${ksFotoHtml(d.fotos)}
       ${owner && d.status === "pending" ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-s" style="background:var(--g);color:#fff" onclick="setujuiKoreksi('${d._id}')">✓ Setujui</button><button class="btn-s" style="color:var(--r)" onclick="tolakKoreksi('${d._id}')">✗ Tolak</button></div>` : ""}
@@ -2863,7 +2863,7 @@ async function tolakKoreksi(id) {
 async function loadKoreksiLog() {
   const el = document.getElementById("ks-log"); if (!el || role === "guest") return;
   const docs = (await fsAll("koreksi_stok")).sort((a, b) => String(b.createdAt?.seconds || b.tanggal).localeCompare(String(a.createdAt?.seconds || a.tanggal))).slice(0, 20);
-  el.innerHTML = docs.length ? docs.map(d => `<div style="padding:6px 0;border-bottom:1px solid var(--b)">${fmtTgl(d.tanggal)} · <b>${escH(ksNamaJenis[d.jenis] || d.jenis)}</b>${d.pemegang ? " (" + escH(d.pemegang) + ")" : ""} · ${escH(String(d.kunci).replace("||", " "))}: ${d.dari} → <b>${d.ke}</b> <span style="color:var(--t2)">— ${escH(d.alasan)} · ${d.diajukanOleh ? "diajukan " + escH(d.diajukanOleh) + ", disetujui " + escH(d.disetujuiOleh || d.oleh) : escH(d.oleh)}</span>${ksFotoHtml(d.fotos)}</div>`).join("") : '<div class="empty" style="padding:8px">Belum ada koreksi.</div>';
+  el.innerHTML = docs.length ? docs.map(d => `<div style="padding:6px 0;border-bottom:1px solid var(--b)">${fmtTgl(d.tanggal)} · <b>${escH(ksNamaJenis[d.jenis] || d.jenis)}</b>${d.pemegang ? " (" + escH(d.pemegang) + ")" : ""} · ${escH(String(d.kunci).replace("||", " "))}: ${escH(d.dari)} → <b>${escH(d.ke)}</b> <span style="color:var(--t2)">— ${escH(d.alasan)} · ${d.diajukanOleh ? "diajukan " + escH(d.diajukanOleh) + ", disetujui " + escH(d.disetujuiOleh || d.oleh) : escH(d.oleh)}</span>${ksFotoHtml(d.fotos)}</div>`).join("") : '<div class="empty" style="padding:8px">Belum ada koreksi.</div>';
 }
 
 // ── KATALOG KAIN: jenis kain + varian warna (kode, keterangan, contoh warna, foto) ──
@@ -2967,7 +2967,7 @@ async function loadKatalog() {
   if (bolehKatalog()) {
     alat.style.display = "flex"
     alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>${isOwner ? `<button class="btsm" onclick="riwayatKatalog()">🕘 Riwayat / kembalikan</button>` : ""}<button class="btsm" onclick="tambahJenisKain()">+ Jenis kain</button><button class="btsm" onclick="tambahWarnaKain()">+ Warna</button>`
-      + KATALOG_SIAP.filter(k => !katalog.jenis.some(j => j.nama.toUpperCase() === k.nama)).map(k => `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="imporKatalog('${k.nama}')">⬇ Impor katalog ${k.nama} (${k.jumlah} warna)</button>`).join("")
+      + KATALOG_SIAP.filter(k => !katalog.jenis.some(j => j.nama.toUpperCase() === k.nama)).map(k => `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="imporKatalog('${escH(k.nama)}')">⬇ Impor katalog ${escH(k.nama)} (${k.jumlah} warna)</button>`).join("")
   } else { alat.style.display = katalog.jenis.length ? "flex" : "none"; alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>` }
   renderKatalog()
 }
@@ -3312,7 +3312,7 @@ async function loadOpname() {
     + (menunggu.length ? `<div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;margin-bottom:4px">Menunggu persetujuan Admin (${menunggu.length})</div>` + menunggu.map(o => { const w = warnaKain(o.kain), sel = +(o.hitung - o.sistem).toFixed(2)
       return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
         <span style="flex:1;min-width:180px">${w ? kotakWarna(w.v.hex) : ""}<b>${escH(o.kain)}</b> · hitung <b>${o.hitung} m</b>${o.dugaMasukTerlewat ? ` <span style="color:#f59e0b;font-weight:700">· staff: ada kain datang belum dicatat</span>` : ""} · sistem ${o.sistem} m · <b style="color:${sel === 0 ? "var(--g)" : "var(--r)"}">selisih ${sel > 0 ? "+" : ""}${sel} m</b><br><span style="color:var(--t2)">${escH(o.oleh || "")} · ${fmtTgl(o.tanggal)}${o.ket ? " · " + escH(o.ket) : ""}</span></span>
-        ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${o.kain}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
+        ${role === "admin" ? `<button class="btsm" style="background:var(--g);color:#0a0a0a" onclick="putusOpname('${o._id}',true)">✓ Setujui & set stok</button><button class="btsm" onclick="putusOpname('${o._id}',false)">✕ Tolak</button>` : `<span style="color:var(--t2)">menunggu Admin</span>${tombolMintaAdmin("Hasil hitung kain menunggu persetujuan", `${escH(o.kain)}: hitung ${o.hitung} m`, "kain-masuk", { isi: "opname" })}`}</div>` }).join("") : "")
 }
 function opInfo() {
   const k = document.getElementById("op-kain").value, m = document.getElementById("op-meter").value, el = document.getElementById("op-info")
@@ -3334,7 +3334,7 @@ async function kirimOpname() {
   // Hasil hitung jauh LEBIH BANYAK dari catatan → biasanya ada kain datang yang belum dicatat di Kain Masuk
   if (hitung > sistem && selisihOpnameBesar(sistem, hitung)) {
     const bisaCatat = role === "admin" || bolehGudang("kainMasuk")
-    const catatDulu = await confirm2(`Hasil hitung ${kain} jauh lebih banyak dari catatan sistem.<br><br><b>Apakah ada kain baru datang yang belum dicatat di Kain Masuk?</b><br><br>` +
+    const catatDulu = await confirm2(`Hasil hitung ${escH(kain)} jauh lebih banyak dari catatan sistem.<br><br><b>Apakah ada kain baru datang yang belum dicatat di Kain Masuk?</b><br><br>` +
       (bisaCatat ? `Tekan <b>Ya</b> untuk mencatat Kain Masuk dulu (dengan supplier & harga). Tekan <b>Batal</b> kalau tidak ada kain baru.` : `Tekan <b>Ya</b> kalau ada — hitungan tetap dikirim dengan tanda "kain masuk belum dicatat" dan Admin/petugas gudang diminta mencatatnya. Tekan <b>Batal</b> kalau tidak ada kain baru.`))
     if (catatDulu && bisaCatat) {
       const sel = document.getElementById("km-kain"); if (sel && ![...sel.options].some(o => o.value === kain)) sel.add(new Option(kain, kain))
@@ -3356,7 +3356,7 @@ function pilihPenyebabOpname(o, dari, sel) {
     bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:8000;display:flex;align-items:center;justify-content:center;padding:14px"
     bg.innerHTML = `<div style="background:var(--s);color:var(--t);border:1px solid var(--b2);border-radius:14px;max-width:460px;width:100%;padding:18px;max-height:90vh;overflow:auto">
       <div style="font-weight:800;font-size:15px;margin-bottom:6px">⚠️ Selisih besar: ${escH(o.kain)}</div>
-      <div style="font-size:13px;margin-bottom:12px">Sistem <b>${dari} m</b> → hitung fisik <b>${o.hitung} m</b> = <b style="color:var(--r)">${lebih ? "+" : ""}${sel} m</b>${o.dugaMasukTerlewat ? `<br><span style="color:#f59e0b">Staff menandai: ada kain datang yang belum dicatat.</span>` : ""}</div>
+      <div style="font-size:13px;margin-bottom:12px">Sistem <b>${escH(dari)} m</b> → hitung fisik <b>${o.hitung} m</b> = <b style="color:var(--r)">${lebih ? "+" : ""}${sel} m</b>${o.dugaMasukTerlewat ? `<br><span style="color:#f59e0b">Staff menandai: ada kain datang yang belum dicatat.</span>` : ""}</div>
       ${lebih ? `<button class="btn btg" id="pp-masuk" style="width:100%;margin-bottom:8px;text-align:left">📥 Ada kain masuk yang belum dicatat<br><span style="font-size:11px;font-weight:400;opacity:.8">Buka form Kain Masuk (tanggal, supplier, harga) — stok & modal kain sama-sama benar</span></button>` : ""}
       <div style="border:1px solid var(--b);border-radius:10px;padding:10px;margin-bottom:10px">
         <div style="font-weight:700;font-size:13px;margin-bottom:6px">✏️ ${lebih ? "Koreksi pemakaian / salah hitung" : "Kain rusak / hilang / pemakaian belum dicatat"}</div>
@@ -3399,7 +3399,7 @@ async function putusOpname(id, setuju) {
       const pil = await pilihPenyebabOpname(o, dasar, sel); if (!pil) return
       if (pil.jenis === "masuk") return bukaKainMasukDariOpname(o, sel)
       lewat = "koreksi"; alasanKoreksi = pil.alasan
-    } else if (!await confirm2(`Selisih hitung ${o.kain}: ${sel > 0 ? "+" : ""}${sel} m (sistem saat dihitung ${dasar} m, fisik ${o.hitung} m).<br>Stok sekarang ${dari} m → <b>${jadi} m</b>?`)) return
+    } else if (!await confirm2(`Selisih hitung ${escH(o.kain)}: ${sel > 0 ? "+" : ""}${sel} m (sistem saat dihitung ${dasar} m, fisik ${o.hitung} m).<br>Stok sekarang ${escH(dari)} m → <b>${jadi} m</b>?`)) return
     await simpanAtomik({ tambah: { col: "koreksi_stok", data: { jenis: "kain", pemegang: "", kunci: o.kain, dari, ke: jadi,
       alasan: `Hitung fisik oleh ${o.oleh || "staff"}${o.ket ? " (" + o.ket + ")" : ""}${alasanKoreksi ? " — " + alasanKoreksi : ""}`,
       ...(sel > 0 ? { tanpaHargaMeter: sel } : {}), sumberKoreksi: "opname", oleh: unama || uname || "admin", tanggal: hariIniISO() } },
@@ -3471,7 +3471,7 @@ function renderGudangTags() {
   const el = document.getElementById("gudang-tags"); if (!el) return;
   el.innerHTML = (settings.gudang || []).map((g, i) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
       <b style="min-width:110px">${escH(g.nama)}</b>
-      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? k !== "katalog" : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${k}',this.checked)"> ${l}</label>`).join("")}
+      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? k !== "katalog" : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
       <span class="tgd" style="cursor:pointer;color:var(--r);margin-left:auto" onclick="delGudang(${i})" title="Hapus">&#215;</span></div>`).join("") || '<span style="font-size:12px;color:var(--t2)">Belum ada — hanya Admin.</span>';
 }
 async function ubahIzinGudang(i, bagian, on) {
@@ -3705,7 +3705,7 @@ function addQCRow(nm, uk, qMasuk) {
         <input type="text" placeholder="Nama item" oninput="qcRows[${i}].nm=this.value" style="flex:1;padding:6px 9px;font-size:12px;background:var(--s2);border:1px solid var(--b);border-radius:var(--rads);color:var(--t);font-family:var(--f)">
         <input type="text" placeholder="Ukuran" oninput="qcRows[${i}].uk=this.value" style="width:80px;padding:6px 9px;font-size:12px;background:var(--s2);border:1px solid var(--b);border-radius:var(--rads);color:var(--t);font-family:var(--f)">
       </div>`
-    : `<div style="font-weight:700;margin-bottom:6px">${nm} – ${uk}</div>`;
+    : `<div style="font-weight:700;margin-bottom:6px">${escH(nm)} – ${escH(uk)}</div>`;
   div.innerHTML = `${header}
     <div class="fgrow">
       <div class="fg"><label>Masuk</label><input type="number" id="qcm-${i}" value="${qMasuk||0}" min="0" oninput="calcQCRow(${i})"></div>
@@ -3775,7 +3775,7 @@ async function cekKuotaQC(pj, items, kecualiId) {
     .forEach(q => (q.items || []).forEach(i => { const k = i.nama + "||" + i.ukuran; dipesan[k] = (dipesan[k] || 0) + (+i.ok || 0) + (+i.reject || 0) }))
   const salah = []
   items.forEach(i => { const k = i.nama + "||" + i.ukuran, ok = +i.ok || 0, rj = +i.reject || 0, n = ok + rj
-    if (ok < 0 || rj < 0 || !Number.isInteger(ok) || !Number.isInteger(rj)) salah.push(`${i.nama} ${i.ukuran}: jumlah harus bilangan bulat ≥ 0`)
+    if (ok < 0 || rj < 0 || !Number.isInteger(ok) || !Number.isInteger(rj)) salah.push(`${escH(i.nama)} ${i.ukuran}: jumlah harus bilangan bulat ≥ 0`)
     if ((+i.masuk || 0) > 0 && n > +i.masuk) salah.push(`${i.nama} ${i.ukuran}: lolos + reject ${n} melebihi yang masuk ${i.masuk}`)
     const sisa = (+antre[k] || 0) - (dipesan[k] || 0)
     if (n > sisa) salah.push(`${i.nama} ${i.ukuran}: ${n} pcs, antrean QC ${pj} tersisa ${Math.max(0, sisa)} pcs${dipesan[k] ? ` (${dipesan[k]} pcs sedang menunggu persetujuan QC lain)` : ""}`) })
@@ -4084,11 +4084,12 @@ function fmtTgl(s) {
 }
 function itemsBadge(items) {
   if(!items||!items.length) return "";
-  return items.map(i=>`<span class="tag">${i.nama||i}${i.ukuran?" ("+i.ukuran+")":""} ${i.pcs||i.qty||i.jumlah||""}</span>`).join(" ");
+  return items.map(i=>`<span class="tag">${escH(i.nama||i)}${i.ukuran?" ("+escH(i.ukuran)+")":""} ${escH(i.pcs||i.qty||i.jumlah||"")}</span>`).join(" ");
 }
 function fotoThumb(fotos) {
   if(!fotos||!fotos.length) return "";
-  return `<div class="fotostrip">${fotos.map((u,i)=>`<img src="${u}" onclick="openLb(${JSON.stringify(fotos)},${i})" style="height:40px;border-radius:4px;cursor:pointer;margin-right:4px">`).join("")}</div>`;
+  fotos = fotos.filter(u => /^(data:image\/|https:\/\/)/.test(String(u)));   // hanya gambar (bukan teks/kode)
+  return `<div class="fotostrip">${fotos.map((u,i)=>`<img src="${escH(u)}" onclick="openLb(${escH(JSON.stringify(fotos))},${i})" style="height:40px;border-radius:4px;cursor:pointer;margin-right:4px">`).join("")}</div>`;
 }
 const STAFF_DEL_ALLOW = ["transaksi"]; // staff hanya boleh hapus setoran (jahit/gunting/ambil)
 function mkDelBtn(col, docId, cbName) {
@@ -4116,12 +4117,12 @@ async function loadQCHist() {
   const docs = await fsAll("qc");
   renderHistList("qc-hist","qc-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.penjahit}</b>${d.operator?" — "+d.operator:""} ${d.status==="menunggu"?'<span style="font-size:11px;color:#c2410c;font-weight:700">⏳ menunggu Admin</span>':d.status==="ditolak"?`<span style="font-size:11px;color:var(--r);font-weight:700">✕ ditolak${d.alasanTolak?": "+escH(d.alasanTolak):""}</span>`:d.disetujuiOleh?`<span style="font-size:11px;color:var(--g)">✓ disetujui ${escH(d.disetujuiOleh)}</span>`:""}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b>${d.operator?" — "+escH(d.operator):""} ${d.status==="menunggu"?'<span style="font-size:11px;color:#c2410c;font-weight:700">⏳ menunggu Admin</span>':d.status==="ditolak"?`<span style="font-size:11px;color:var(--r);font-weight:700">✕ ditolak${d.alasanTolak?": "+escH(d.alasanTolak):""}</span>`:d.disetujuiOleh?`<span style="font-size:11px;color:var(--g)">✓ disetujui ${escH(d.disetujuiOleh)}</span>`:""}</div>
       <div>${itemsBadge(d.items.map(i=>({nama:i.nama,ukuran:i.ukuran,qty:"✔"+i.ok+" ✘"+i.reject})))}</div>
       ${d.order?`<div style="font-size:11px;color:var(--t2);margin-top:4px">Order: ${escH(d.order)}</div>`:""}
       ${d.totalReject?`<div style="font-size:12px;color:var(--r);font-weight:700;margin-top:4px">✘ ${d.totalReject} reject — ${escH(d.alasanReject||"")} · ${d.nasibReject==="rusak"?"afkir":"dikembalikan ke penjahit"}</div>`:""}
       ${fotoThumb(d.fotos)}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       <div style="margin-top:6px">${mkDelBtn("qc",d._id)}</div>
     </div>`);
 }
@@ -4129,10 +4130,10 @@ async function loadKeluarHist() {
   const docs = await fsAll("keluar");
   renderHistList("ke-hist","ke-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.tujuan||"—"}</b>${d.order?" ["+d.order+"]":""}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.tujuan)||"—"}</b>${d.order?" ["+escH(d.order)+"]":""}</div>
       <div>${itemsBadge(d.items)}</div>
       ${fotoThumb(d.fotos)}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       <div style="margin-top:6px">${mkDelBtn("keluar",d._id)}</div>
     </div>`);
 }
@@ -4180,10 +4181,10 @@ async function loadBayarHist() {
         <button class="btn-del" onclick="tolakBayar('${d._id}')">✗ Tolak</button>
       </div>` : `<div style="font-size:11px;color:var(--t2);margin-top:6px">⏳ Menunggu verifikasi admin</div>`;
       return `<div class="card" style="border-left:3px solid var(--gold)">
-        <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.penjahit}</b> — ${fmtRp(total)} <span style="font-size:10px;background:var(--gold);color:#0a0a0a;padding:2px 7px;border-radius:8px;font-weight:700;margin-left:6px">PENDING</span></div>
+        <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b> — ${fmtRp(total)} <span style="font-size:10px;background:var(--gold);color:#0a0a0a;padding:2px 7px;border-radius:8px;font-weight:700;margin-left:6px">PENDING</span></div>
         ${rincian}
-        <div style="font-size:11px;color:var(--t2);margin-top:2px">Diinput oleh: ${by}</div>
-        ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+        <div style="font-size:11px;color:var(--t2);margin-top:2px">Diinput oleh: ${escH(by)}</div>
+        ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
         ${fotoThumb(d.fotos)}
         ${actions}
       </div>`;
@@ -4251,11 +4252,11 @@ async function loadRiwayat() {
       <button class="btn-del" onclick="delTx('${d._id}',this)">🗑️ Hapus</button>
     </div>` : "";
     return `<div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${typeLbl} — <b>${who}</b>${d.order?" ["+d.order+"]":""}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${typeLbl} — <b>${escH(who)}</b>${d.order?" ["+escH(d.order)+"]":""}</div>
       <div>${itemsBadge(d.items)}</div>
       ${d.type==="ambil"&&d._ambilBaru?`<div class="ket">Tanda ambil — upah dihitung saat Setor Jahitan${perkiraanAmbil(d)?` (perkiraan ${fmtRp(perkiraanAmbil(d))})`:""}</div>`:d.type==="ambil"?(perkiraanAmbil(d)?`<div class="ket">Upah: ${fmtRp(upahTx(d))}${d._upahDobel>0?` <span style="color:var(--r)">(${fmtRp(perkiraanAmbil(d))} − ${fmtRp(Math.round(d._upahDobel))} sudah dicatat di Setor Jahitan)</span>`:""}</div>`:""):d.totalUpah!=null?`<div class="ket">Upah: ${fmtRp(d.totalUpah)}</div>`:""}
       ${fotoThumb(d.fotos)}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       ${actions}
     </div>`;
   }).join("");
@@ -4371,8 +4372,8 @@ function renderRingkasan() {
         ? `<span style="font-size:9px;background:var(--gdim);color:var(--g);padding:2px 8px;border-radius:20px;font-weight:800;letter-spacing:.4px;border:1px solid var(--g)">✓ LUNAS</span>`
         : `<span style="font-size:9px;background:var(--adim);color:var(--a);padding:2px 8px;border-radius:20px;font-weight:800;letter-spacing:.4px;border:1px solid var(--a)">⏳ BELUM LUNAS</span>`;
     }
-    return `<div class="rcard" onclick="showRingDetail('${nm}')">
-      <div class="rcname" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${p.name}</span>${badge}</div>
+    return `<div class="rcard" onclick="showRingDetail('${escH(nm)}')">
+      <div class="rcname" style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span>${escH(p.name)}</span>${badge}</div>
       <div class="rcrow"><span>Total Upah</span><span style="color:var(--g)">${fmtRp(p.upah)}</span></div>
       <div class="rcrow"><span>Kasbon</span><span style="color:var(--r)">${fmtRp(p.kasbon)}</span></div>
       <div class="rcrow"><span>Sudah Dibayar</span><span style="color:var(--bl)">${fmtRp(p.bayar)}</span></div>
@@ -4401,7 +4402,7 @@ function showRingDetail(name) {
   const canEdit = role !== "guest";
   const nameEsc = name.replace(/'/g,"\\'");
   document.getElementById("rdet-tx").innerHTML = txSorted.length ? txSorted.map(d=>{
-    const items = (d.items||[]).map(i=>`<span class="tag">${i.nama}${i.ukuran?" "+i.ukuran:""}: ${i.pcs} pcs</span>`).join(" ");
+    const items = (d.items||[]).map(i=>`<span class="tag">${escH(i.nama)}${i.ukuran?" "+i.ukuran:""}: ${i.pcs} pcs</span>`).join(" ");
     const actions = canEdit ? `<div style="display:flex;gap:6px;margin-top:6px">
         <button class="btn-del" style="background:var(--bl);color:#fff" onclick="event.stopPropagation();editTxLite('${d._id}','${nameEsc}')">✏️ Edit</button>
         <button class="btn-del" onclick="event.stopPropagation();delTxFromRing('${d._id}','${nameEsc}')">🗑️ Hapus</button>
@@ -4414,7 +4415,7 @@ function showRingDetail(name) {
       ${statusBayarTx(d) ? `<div style="margin-bottom:6px">${statusBayarTx(d)}</div>` : ""}
       <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:4px">${items}</div>
       ${d.type==="ambil"&&d._ambilBaru?`<div style="color:var(--t2);font-size:11px">Tanda ambil — upah dihitung saat Setor Jahitan${perkiraanAmbil(d)?` (perkiraan ${fmtRp(perkiraanAmbil(d))})`:""}</div>`:d.type==="ambil"?(perkiraanAmbil(d)?`<div style="color:var(--g);font-weight:700">Upah: ${fmtRp(upahTx(d))}</div>${d._upahDobel>0?`<div style="color:var(--r);font-size:11px">${fmtRp(Math.round(d._upahDobel))} tidak dihitung — barang yang sama sudah dicatat di Setor Jahitan</div>`:""}`:""):d.totalUpah?`<div style="color:var(--g);font-weight:700">Upah: ${fmtRp(d.totalUpah)}</div>`:""}
-      ${d.keterangan?`<div class="ket">${d.keterangan}</div>`:""}
+      ${d.keterangan?`<div class="ket">${escH(d.keterangan)}</div>`:""}
       ${actions}
     </div>`;
   }).join("") : `<div class="empty">Belum ada transaksi.</div>`;
@@ -4424,7 +4425,7 @@ function showRingDetail(name) {
         <span style="color:var(--r);font-weight:700">${kasbonSah(d) ? fmtRp(d.jumlah||0) : "<s>" + fmtRp(d.jumlah||0) + "</s> " + (d.status === "pending" ? "⏳ menunggu" : "✕ ditolak")}</span>
         <span style="color:var(--t2);font-size:10px">${fmtTgl(d.tanggal)}</span>
       </div>
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
     </div>`).join("") : `<div class="empty">Tidak ada kasbon.</div>`;
   document.getElementById("rdet-by").innerHTML = bySorted.length ? bySorted.map(d=>{
     const total = (d.jumlah||0) + (d.potong_kasbon||0);
@@ -4438,7 +4439,7 @@ function showRingDetail(name) {
         <span style="color:var(--t2);font-size:10px">${fmtTgl(d.tanggal)}</span>
       </div>
       ${rinc}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
     </div>`;
   }).join("") : `<div class="empty">Belum ada pembayaran.</div>`;
   // Footer: tombol Bayar Sekarang muncul kalau saldo > 0 (masih ada hak yang belum dibayar)
@@ -4594,7 +4595,7 @@ async function rkMassalCek() {
   })
   _rkMassal = baris.filter(b => b.dari !== b.ke)
   el.innerHTML = (salah.length ? `<div style="color:var(--r);font-size:12px;margin-bottom:6px">${salah.map(escH).join("<br>")}</div>` : "")
-    + (baris.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:var(--t2);font-size:10px"><th style="text-align:left">BARANG</th><th>UK</th><th style="text-align:right">SEKARANG</th><th style="text-align:right">JADI</th></tr>${baris.map(b => `<tr style="border-top:1px solid var(--b)${b.dari === b.ke ? ";opacity:.45" : ""}"><td>${escH(b.nama)}${b.baru ? ' <span style="color:#c2410c;font-size:10px">⚠ tidak ada di item master</span>' : ""}</td><td style="text-align:center">${escH(b.uk)}</td><td style="text-align:right;font-family:var(--m)">${b.dari}</td><td style="text-align:right;font-family:var(--m);font-weight:800;color:${b.ke > b.dari ? "var(--g)" : b.ke < b.dari ? "var(--r)" : "inherit"}">${b.ke}</td></tr>`).join("")}</table>
+    + (baris.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:var(--t2);font-size:10px"><th style="text-align:left">BARANG</th><th>UK</th><th style="text-align:right">SEKARANG</th><th style="text-align:right">JADI</th></tr>${baris.map(b => `<tr style="border-top:1px solid var(--b)${b.dari === b.ke ? ";opacity:.45" : ""}"><td>${escH(b.nama)}${b.baru ? ' <span style="color:#c2410c;font-size:10px">⚠ tidak ada di item master</span>' : ""}</td><td style="text-align:center">${escH(b.uk)}</td><td style="text-align:right;font-family:var(--m)">${escH(b.dari)}</td><td style="text-align:right;font-family:var(--m);font-weight:800;color:${b.ke > b.dari ? "var(--g)" : b.ke < b.dari ? "var(--r)" : "inherit"}">${escH(b.ke)}</td></tr>`).join("")}</table>
       ${_rkMassal.length ? `<button type="button" class="btn btg" style="margin-top:8px;width:100%" onclick="rkMassalSimpan()">💾 Simpan ${_rkMassal.length} perubahan</button>` : '<div style="font-size:12px;color:var(--t2);margin-top:6px">Semua angka sudah sama, tidak ada yang diubah.</div>'}` : "")
 }
 async function rkMassalSimpan() {
@@ -4658,9 +4659,9 @@ async function loadStok() {
   keys.forEach(k=>{ const [nm,uk]=k.split("||"); if(!grp[nm]) grp[nm]={}; grp[nm][uk||"—"]=data[k]; });
   el.innerHTML = Object.keys(grp).sort().map(nm=>`
     <div class="card">
-      <div style="font-weight:700;margin-bottom:8px">${nm}</div>
+      <div style="font-weight:700;margin-bottom:8px">${escH(nm)}</div>
       <div style="display:flex;flex-wrap:wrap;gap:6px">
-        ${Object.keys(grp[nm]).map(uk=>`<span class="tag">${uk}: <b>${grp[nm][uk]}</b></span>`).join("")}
+        ${Object.keys(grp[nm]).map(uk=>`<span class="tag">${escH(uk)}: <b>${grp[nm][uk]}</b></span>`).join("")}
       </div>
     </div>`).join("");
 }
@@ -4674,9 +4675,9 @@ async function loadStokGunting() {
     const items = data[op]||{};
     const rows = Object.keys(items).filter(k=>items[k]>0).sort().map(k=>{
       const [nm,uk]=k.split("||");
-      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--b);font-size:12px"><span>${nm} — ${uk||"—"}</span><b>${items[k]}</b></div>`;
+      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--b);font-size:12px"><span>${escH(nm)} — ${escH(uk)||"—"}</span><b>${items[k]}</b></div>`;
     }).join("");
-    return rows?`<div class="card"><div style="font-weight:700;margin-bottom:6px">✂️ ${op}</div>${rows}</div>`:"";
+    return rows?`<div class="card"><div style="font-weight:700;margin-bottom:6px">✂️ ${escH(op)}</div>${rows}</div>`:"";
   }).join("");
 }
 async function loadStokJahitan() {
@@ -4688,9 +4689,9 @@ async function loadStokJahitan() {
     const items = data[pj]||{};
     const rows = Object.keys(items).filter(k=>items[k]>0).sort().map(k=>{
       const [nm,uk]=k.split("||");
-      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--b);font-size:12px"><span>${nm} — ${uk||"—"}</span><b>${items[k]}</b></div>`;
+      return `<div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--b);font-size:12px"><span>${escH(nm)} — ${escH(uk)||"—"}</span><b>${items[k]}</b></div>`;
     }).join("");
-    return rows?`<div class="card"><div style="font-weight:700;margin-bottom:6px">🪡 ${pj}</div>${rows}</div>`:"";
+    return rows?`<div class="card"><div style="font-weight:700;margin-bottom:6px">🪡 ${escH(pj)}</div>${rows}</div>`:"";
   }).join("");
 }
 async function loadStokKain() {
@@ -4699,7 +4700,7 @@ async function loadStokKain() {
   const el = document.getElementById("stok-kain-wrap"); if(!el) return;
   const keys = Object.keys(data).filter(k=>data[k]>0).sort();
   if(!keys.length){el.innerHTML='';return;}
-  el.innerHTML = `<div class="card" style="margin-bottom:0"><div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Stok Kain</div><div style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>{const w=warnaKain(k);return `<span class="tag" title="${w?escH((w.v.ket||"")+" "+w.j.nama):""}">${w?kotakWarna(w.v.hex):""}${k}: <b>${+(+data[k]).toFixed(2)}m</b></span>`}).join("")}</div>${keys.some(k=>!warnaKain(k))?`<div style="font-size:11px;color:var(--t2);margin-top:6px">Kain tanpa kotak warna = nama lama (belum per kode warna). Untuk memindahkannya ke per warna: hitung fisik per kode warna di 📏 Hitung Stok Kain (pilih dari katalog), lalu hitung nama lama itu = 0.</div>`:""}</div>`;
+  el.innerHTML = `<div class="card" style="margin-bottom:0"><div style="font-size:11px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Stok Kain</div><div style="display:flex;flex-wrap:wrap;gap:6px">${keys.map(k=>{const w=warnaKain(k);return `<span class="tag" title="${w?escH((w.v.ket||"")+" "+w.j.nama):""}">${w?kotakWarna(w.v.hex):""}${escH(k)}: <b>${+(+data[k]).toFixed(2)}m</b></span>`}).join("")}</div>${keys.some(k=>!warnaKain(k))?`<div style="font-size:11px;color:var(--t2);margin-top:6px">Kain tanpa kotak warna = nama lama (belum per kode warna). Untuk memindahkannya ke per warna: hitung fisik per kode warna di 📏 Hitung Stok Kain (pilih dari katalog), lalu hitung nama lama itu = 0.</div>`:""}</div>`;
 }
 
 // ── ALIH TUGAS ────────────────────────────────────────────────────────────────
@@ -4715,8 +4716,8 @@ async function loadBahanPenjahit() {
   list.innerHTML = keys.sort().map(k=>{
     const [nm,uk]=k.split("||");
     return `<label style="display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
-      <input type="checkbox" class="at-chk" value="${k}" style="width:16px;height:16px">
-      <span>${nm} — ${uk||"—"}</span><b style="margin-left:auto">${items[k]} pcs</b>
+      <input type="checkbox" class="at-chk" value="${escH(k)}" style="width:16px;height:16px">
+      <span>${escH(nm)} — ${escH(uk)||"—"}</span><b style="margin-left:auto">${items[k]} pcs</b>
     </label>`;
   }).join("");
   wrap.style.display = "";
@@ -4746,9 +4747,9 @@ async function loadAlihTugasHist() {
   const docs = await fsAll("alih_tugas");
   renderHistList("at-hist","at-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tgl||d.tanggal)}</span> <b>${d.dari}</b> → <b>${d.ke}</b></div>
-      ${d.alasan?`<div class="ket">${d.alasan}</div>`:""}
-      <div>${(d.items||[]).map(i=>`<span class="tag">${i.item}: ${i.qty}</span>`).join(" ")}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tgl||d.tanggal)}</span> <b>${escH(d.dari)}</b> → <b>${escH(d.ke)}</b></div>
+      ${d.alasan?`<div class="ket">${escH(d.alasan)}</div>`:""}
+      <div>${(d.items||[]).map(i=>`<span class="tag">${escH(i.item)}: ${i.qty}</span>`).join(" ")}</div>
       <div style="margin-top:6px">${mkDelBtn("alih_tugas",d._id)}</div>
     </div>`);
 }
@@ -4775,7 +4776,7 @@ async function loadProgress() {
     const potongan = ptDocs.filter(d=>d.penjahit===pj), totalPotong = sp.potong;
     const saldo = sp.saldo;
     return `<div class="card">
-      <div style="font-weight:700;font-size:14px;margin-bottom:10px">🪡 ${pj}</div>
+      <div style="font-weight:700;font-size:14px;margin-bottom:10px">🪡 ${escH(pj)}</div>
       <div class="sgrid">
         <div class="sc"><div class="scl">Pegang</div><div class="scv" style="color:var(--p)">${totalHolding}</div></div>
         <div class="sc"><div class="scl">Setor</div><div class="scv" style="color:var(--g)">${totalSetor}</div></div>
@@ -4784,7 +4785,7 @@ async function loadProgress() {
       </div>
       ${potongan.length?`<div style="margin-top:8px;font-size:11px;color:var(--r)">${potongan.map(d=>`✂️ Potongan retur: ${d.pcs} pcs ${escH(d.nama)} ${escH(d.ukuran||"")} (${escH(d.alasan||"afkir")}) − ${fmtRp(d.jumlah)}`).join("<br>")}</div>`:""}
       ${upahTunggu?`<div style="margin-top:8px;font-size:11px;color:#c2410c;font-weight:700">⏳ ${pcsTunggu} pcs sudah disetor, menunggu QC — upah ${fmtRp(upahTunggu)} belum bisa dibayar</div>`:""}
-      ${holding.length?`<div style="margin-top:8px;font-size:11px;color:var(--t2)">Bahan dipegang: ${holding.map(k=>`${k.replace("||"," ")}: ${pjStok[k]}`).join(" · ")}</div>`:""}
+      ${holding.length?`<div style="margin-top:8px;font-size:11px;color:var(--t2)">Bahan dipegang: ${holding.map(k=>`${escH(k.replace("||"," "))}: ${pjStok[k]}`).join(" · ")}</div>`:""}
     </div>`;
   }).join("");
 }
@@ -4915,9 +4916,9 @@ async function loadKainMasukHist() {
   if (ringkas) ringkas.innerHTML = (tanpaNota || gandaId.size) ? `${tanpaNota ? `<span style="color:var(--r);font-weight:700">⚠️ ${tanpaNota} tanpa nota</span>` : ""}${tanpaNota && gandaId.size ? " · " : ""}${gandaId.size ? `<span style="color:#f59e0b;font-weight:700">🔁 ${gandaId.size} kemungkinan nota ganda</span>` : ""}` : `<span style="color:var(--g)">✓ Semua kain masuk punya nota</span>`
   renderHistList("km-hist","km-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${(w => w ? kotakWarna(w.v.hex, 13) : "")(warnaKain(d.kain))}<b>${escH(d.kain)}</b>${(w => w && w.v.ket ? ` <span style="color:var(--r);font-size:11px;font-weight:700">${escH(w.v.ket)}</span>` : "")(warnaKain(d.kain))} — ${d.meter}m${d.supplier?" dari "+d.supplier:""}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> ${(w => w ? kotakWarna(w.v.hex, 13) : "")(warnaKain(d.kain))}<b>${escH(d.kain)}</b>${(w => w && w.v.ket ? ` <span style="color:var(--r);font-size:11px;font-weight:700">${escH(w.v.ket)}</span>` : "")(warnaKain(d.kain))} — ${d.meter}m${d.supplier?" dari "+escH(d.supplier):""}</div>
       <div style="font-size:11px;color:var(--t2);margin-top:3px">${d.order?(d.order==="STOK"?"📦 Stok umum":"Untuk order <b>"+escH(d.order)+"</b>"):"Order belum dicatat"}${d.hargaMeter?" · Rp "+fmt(d.hargaMeter)+"/m = <b>Rp "+fmt(d.totalHarga||0)+"</b>":""}</div>
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       <div style="font-size:12px;margin-top:5px">${d.nota ? `🧾 <a href="javascript:void(0)" onclick="lihatNota('${d._id}')" style="color:var(--bl);font-weight:700">Nota ${escH(d.notaNo || "")}</a>` : `<span style="color:var(--r);font-weight:700">⚠️ Belum ada nota${d.notaMenyusul ? " (menyusul: " + escH(d.notaMenyusul) + ")" : ""}</span>`}${gandaId.has(d._id) ? ` <span style="color:#f59e0b;font-weight:700">· 🔁 kemungkinan nota ganda</span>` : ""}${d.notaGandaAlasan ? ` <span style="color:var(--t2)">· disimpan Admin: ${escH(d.notaGandaAlasan)}</span>` : ""}
         ${(d.notaRiwayat || []).length ? `<span style="color:var(--t2)"> · ${d.notaRiwayat.map(r => `${r.aksi === "ganti" ? "diganti" : "diunggah"} ${escH(r.oleh || "")} ${String(r.at || "").slice(0, 10)}`).join(", ")}</span>` : ""}
         ${bolehGudang("kainMasuk") && (!d.nota || role === "admin") ? ` <button class="btsm" style="padding:2px 8px;font-size:11px" onclick="unggahNotaKM('${d._id}')">${d.nota ? "Ganti nota" : "🧾 Unggah nota"}</button>` : ""}</div>
@@ -5056,10 +5057,10 @@ async function loadKainAmbilHist() {
   const docs = await fsAll("kain_ambil");
   renderHistList("ka-hist","ka-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${d.operator}</b> — ${d.kain} (${d.item})</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.operator)}</b> — ${escH(d.kain)} (${escH(d.item)})</div>
       <div>${(d.rows||[]).map(r=>`<span class="tag">${r.ukuran}: ${r.pcs}pcs ${r.meter}m</span>`).join(" ")}</div>
       ${d.meterPerKain && Object.keys(d.meterPerKain).length>1 ? `<div style="font-size:11px;color:var(--t2);margin-top:4px">Kombinasi: ${Object.entries(d.meterPerKain).map(([k,m])=>escH(k)+(d.bagian&&d.bagian[k]?" ("+escH(d.bagian[k])+")":"")+" "+m+" m").join(" + ")}</div>` : ""}
-      ${d.ket?`<div class="ket">${d.ket}</div>`:""}
+      ${d.ket?`<div class="ket">${escH(d.ket)}</div>`:""}
       <div style="margin-top:6px">${mkDelBtn("kain_ambil",d._id)}</div>
     </div>`);
 }
@@ -5121,8 +5122,8 @@ function addGuntingFromKain(item, ukuran, qty, btn) {
   const found = (settings.items||[]).find(i=>i.nama===item);
   const itemType = found ? (found.type||"umum") : "umum";
   div.innerHTML = `<div class="ibhdr" style="margin-bottom:8px">
-    <input type="text" class="ibn" value="${item}" style="display:none" readonly>
-    <div style="font-weight:700;flex:1">${item}</div>
+    <input type="text" class="ibn" value="${escH(item)}" style="display:none" readonly>
+    <div style="font-weight:700;flex:1">${escH(item)}</div>
     <button type="button" onclick="this.closest('.iblock').remove();calcG()" class="btnrm">&#215;</button>
   </div>
   <div class="ukw" data-fn="calcG">${buildUK(bid, itemType, "calcG")}</div>
@@ -5172,7 +5173,7 @@ async function loadModalDashboard() {
     const mp = hj>0?Math.round(margin/hj*100):0;
     totalModal+=totalM; totalJual+=hj;
     return `<tr>
-      <td><b>${it.nama}</b></td>
+      <td><b>${escH(it.nama)}</b></td>
       <td style="text-align:right;font-family:var(--m)">${m.kain_penggunaan||0} ${m.kain_satuan||"m"}</td>
       <td style="text-align:right;font-family:var(--m)">${fmtRp(kainTotal)}</td>
       <td style="text-align:right;font-family:var(--m)">${fmtRp(blTotal)}</td>
@@ -5181,7 +5182,7 @@ async function loadModalDashboard() {
       <td style="text-align:right;font-family:var(--m);color:var(--g)">${fmtRp(hj)}</td>
       <td style="text-align:right;font-family:var(--m);color:${margin>=0?"var(--g)":"var(--r)"}">${fmtRp(margin)}</td>
       <td style="text-align:center;color:${mp>=20?"var(--g)":mp>=10?"var(--a)":"var(--r)"}">${mp}%</td>
-      <td><button class="btsm" onclick="openMdetail('${it.nama}')">Edit</button></td>
+      <td><button class="btsm" onclick="openMdetail('${escH(it.nama)}')">Edit</button></td>
     </tr>`;
   });
   tbody.innerHTML = rows.join("") || "<tr><td colspan='10' style='text-align:center;color:var(--t2)'>Belum ada item di pengaturan.</td></tr>";
@@ -5422,7 +5423,7 @@ async function nolkanStokLama() {
   if (!rencana.length) { box.innerHTML = '<div style="color:var(--g);font-weight:700;font-size:13px">✓ Tidak ada stok jahitan lama (sebelum ' + fmtTgl(batas) + ') yang masih tercatat dipegang penjahit.</div>'; return; }
   const per = {}; rencana.forEach(r => (per[r.pj] = per[r.pj] || []).push(r));
   box.innerHTML = `<div style="font-size:13px;margin-bottom:6px">Barang dari <b>Ambil Jahitan sebelum ${fmtTgl(batas)}</b> yang belum pernah disetor tapi masih tercatat <b>dipegang penjahit</b>: <b>${rencana.reduce((t, r) => t + r.kurang, 0)} pcs</b> di ${Object.keys(per).length} penjahit. Ambil sesudah tanggal batas <b>tidak</b> diubah.</div>`
-    + Object.entries(per).map(([pj, l]) => `<div style="border:1px solid var(--b);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:12px"><b>🪡 ${escH(pj)}</b> — ${l.reduce((t, r) => t + r.kurang, 0)} pcs<div style="color:var(--t2);margin-top:3px">${l.map(r => `${escH(r.kunci.replace("||", " "))}: ${r.dari} → <b>${r.ke}</b>`).join(" · ")}</div></div>`).join("")
+    + Object.entries(per).map(([pj, l]) => `<div style="border:1px solid var(--b);border-radius:10px;padding:8px 12px;margin-bottom:6px;font-size:12px"><b>🪡 ${escH(pj)}</b> — ${l.reduce((t, r) => t + r.kurang, 0)} pcs<div style="color:var(--t2);margin-top:3px">${l.map(r => `${escH(r.kunci.replace("||", " "))}: ${escH(r.dari)} → <b>${escH(r.ke)}</b>`).join(" · ")}</div></div>`).join("")
     + `<button class="btsm" style="background:var(--r,#dc2626);color:#fff" onclick="terapkanNolLama()">✓ Nolkan ${rencana.length} baris stok ini</button>
        <div style="font-size:11px;color:var(--t2);margin-top:4px">Upah tidak berubah. Setiap perubahan tercatat di riwayat Koreksi Stok (bisa dikoreksi lagi bila perlu).</div>`;
 }
@@ -5459,12 +5460,12 @@ async function cekUpahDobel() {
   box.innerHTML = `<div style="font-size:13px;margin-bottom:8px"><b>${list.length} penjahit</b> punya barang yang dicatat dua kali (Ambil Jahitan + Setor Jahitan). Upah dobel yang <b>sudah tidak dihitung</b>: <b style="color:var(--r)">${fmtRp(Math.round(tot))}</b>. Catatan Ambil lain (pekerjaan yang hanya dicatat di Ambil) tetap dihitung seperti biasa.</div>`
     + list.map(p => { const saldo = p.benar - p.kasbon - p.bayar;
       return `<div style="border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-bottom:8px">
-        <div style="font-weight:800;font-size:14px">🪡 ${p.nama}</div>
+        <div style="font-weight:800;font-size:14px">🪡 ${escH(p.nama)}</div>
         <div style="font-size:12px;margin:4px 0;line-height:1.7">Upah kalau dobel: <s>${fmtRp(Math.round(p.lama))}</s> → upah yang benar: <b style="color:var(--g)">${fmtRp(Math.round(p.benar))}</b> (dobel ${fmtRp(Math.round(p.dobel))})
         <br>Sudah dibayar: <b>${fmtRp(p.bayar)}</b>${p.pending ? ` · menunggu verifikasi ${fmtRp(p.pending)}` : ""} · Kasbon aktif: <b>${fmtRp(p.kasbon)}</b>
         <br>Saldo (upah − kasbon − dibayar): <b style="color:${saldo < 0 ? "var(--r)" : "var(--g)"}">${fmtRp(Math.round(saldo))}</b></div>
         <details><summary style="cursor:pointer;font-size:12px;color:var(--t2)">${p.list.length} catatan Ambil yang barangnya juga ada di Setor Jahitan</summary>
-          <div style="font-size:11px;color:var(--t2);margin-top:6px">${p.list.sort((a, b) => (a.tanggal || "").localeCompare(b.tanggal || "")).map(d => `${fmtTgl(d.tanggal)} ${d.order ? "[" + d.order + "] " : ""}${(d.items || []).map(i => i.nama + " " + pcsItem(i) + " pcs").join(", ")} — upah ${fmtRp(d._upahAsli)}, dobel <b style="color:var(--r)">${fmtRp(Math.round(d._upahDobel))}</b><br><span style="padding-left:14px">↳ sama dengan Setor Jahitan ${(d._pasangan || []).map(x => `${fmtTgl(x.tgl)}: ${x.nama}${x.uk ? " " + x.uk : ""} ${x.pcs} pcs`).join("; ")}</span>`).join("<br>")}</div></details></div>`; }).join("");
+          <div style="font-size:11px;color:var(--t2);margin-top:6px">${p.list.sort((a, b) => (a.tanggal || "").localeCompare(b.tanggal || "")).map(d => `${fmtTgl(d.tanggal)} ${d.order ? "[" + d.order + "] " : ""}${(d.items || []).map(i => i.nama + " " + pcsItem(i) + " pcs").join(", ")} — upah ${fmtRp(d._upahAsli)}, dobel <b style="color:var(--r)">${fmtRp(Math.round(d._upahDobel))}</b><br><span style="padding-left:14px">↳ sama dengan Setor Jahitan ${(d._pasangan || []).map(x => `${fmtTgl(x.tgl)}: ${escH(x.nama)}${x.uk ? " " + x.uk : ""} ${x.pcs} pcs`).join("; ")}</span>`).join("<br>")}</div></details></div>`; }).join("");
 }
 </script>
 </body>
