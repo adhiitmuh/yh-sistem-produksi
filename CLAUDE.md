@@ -169,3 +169,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 ## Alur bersambung KETAT (keputusan Owner 22 Des 2026)
 - Tahap sebelumnya tidak ada / kurang → TIDAK bisa disimpan: Kain Masuk → Pengambilan Kain (stok kain) → Setor Guntingan (kain dipegang operator) → Ambil Jahitan (stok guntingan) → Setor Jahitan (bahan dipegang penjahit) → QC (antrean setoran) → Stok Keluar (stok jadi). Berlaku untuk staff DAN Admin.
 - Hanya Owner (`isOwner` = portal role 'owner', Pak Adi) boleh tetap menyimpan dengan alasan (`lebihStok` / `lebihAntrean`), juga menghapus Kain Masuk yang kainnya sudah terpakai (stok minus + peringatan). Selain Owner: perbaiki sumbernya (Kain Masuk + nota, hapus input salah, Koreksi Stok).
+
+## Warna & kontras (22 Des 2026)
+- Teks di atas latar aksen pakai variabel tema, jangan hardcode: `var(--on-a)` di atas `--a`/`--bl`, `var(--on-g)` di atas `--g`, `--gold-bg` + `--on-gold` untuk tombol peringatan, `var(--warn)` untuk oranye "menunggu". Latar kartu `var(--s)` (bukan `--s1`, tidak ada). Tombol WhatsApp `#15803d` + putih.
+- Sebelum push perubahan tampilan: jalankan pemindai kontras (Playwright, kedua tema, semua halaman; batas 3:1).

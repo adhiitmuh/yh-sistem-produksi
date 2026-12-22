@@ -9,7 +9,7 @@
   <meta name="theme-color" content="#034543">
 <title>Young Harmonis Production</title>
 <style>
-:root{--on-a:#0a0a0a;--on-g:#0a0a0a;--gold-bg:#eab308;--on-gold:#0a0a0a;--bg:#022b2a;--s:#034543;--s2:#022b2a;--s3:#02312f;--b:rgba(255,251,213,.13);--b2:rgba(255,251,213,.22);--a:#FFFBD5;--adim:rgba(255,251,213,.12);--g:#4db6ac;--gdim:rgba(77,182,172,.12);--bl:#2eb8b4;--p:#4db6ac;--pdim:rgba(77,182,172,.12);--r:#f87171;--rdim:rgba(248,113,113,.12);--gold:#FFFBD5;--golddim:rgba(255,251,213,.12);--t:#FAFAFA;--t2:rgba(250,250,250,.52);--f:"Raleway",system-ui,sans-serif;--m:"JetBrains Mono","Courier New",monospace;--rad:12px;--rads:8px;--radl:16px}
+:root{--warn:#fdba74;--on-a:#0a0a0a;--on-g:#0a0a0a;--gold-bg:#eab308;--on-gold:#0a0a0a;--bg:#022b2a;--s:#034543;--s2:#022b2a;--s3:#02312f;--b:rgba(255,251,213,.13);--b2:rgba(255,251,213,.22);--a:#FFFBD5;--adim:rgba(255,251,213,.12);--g:#4db6ac;--gdim:rgba(77,182,172,.12);--bl:#2eb8b4;--p:#4db6ac;--pdim:rgba(77,182,172,.12);--r:#f87171;--rdim:rgba(248,113,113,.12);--gold:#FFFBD5;--golddim:rgba(255,251,213,.12);--t:#FAFAFA;--t2:rgba(250,250,250,.52);--f:"Raleway",system-ui,sans-serif;--m:"JetBrains Mono","Courier New",monospace;--rad:12px;--rads:8px;--radl:16px}
 body.light{--bg:#FFFBD5;--s:#FAFAFA;--s2:#FFFBD5;--s3:#fff8c5;--b:rgba(3,69,67,.15);--b2:rgba(3,69,67,.28);--t:#282828;--t2:#034543;--a:#034543;--adim:rgba(3,69,67,.1);--g:#034543;--gdim:rgba(3,69,67,.1);background:linear-gradient(135deg,#FFFBD5 0%,#EEF9F6 45%,#FFFEF0 100%)}
 body.light .card{background:linear-gradient(145deg,#FFFFFF 0%,#F3FDFB 100%)}
 body.light .sc{background:linear-gradient(145deg,#FFFFFF 0%,#EDF9F6 100%)}
@@ -41,7 +41,7 @@ body{background:var(--bg);color:var(--t);font-family:var(--f);display:flex;flex-
 .sb-top{padding:16px 14px 14px;border-bottom:1px solid rgba(255,255,255,.06)}
 .logo{display:flex;align-items:center;gap:10px}
 .lm{width:36px;height:36px;background:linear-gradient(135deg,#FFFBD5,#e8e4b8);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;box-shadow:0 4px 16px rgba(255,251,213,.3),0 2px 4px rgba(0,0,0,.4);flex-shrink:0}
-.ln{font-size:14px;font-weight:800;letter-spacing:-.2px;color:#fff;line-height:1.25}.lt{font-size:10px;color:rgba(255,255,255,.45);font-family:var(--m);margin-top:1px}
+.ln{font-size:14px;font-weight:800;letter-spacing:-.2px;color:#fff;line-height:1.25}.lt{font-size:10px;color:rgba(255,255,255,.65);font-family:var(--m);margin-top:1px}
 nav{flex:1;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:1px}
 nav::-webkit-scrollbar{width:0}
 .nt{padding:10px 14px;font-size:13px;font-weight:600;color:rgba(255,255,255,.65);cursor:pointer;border-left:2px solid transparent;transition:all .18s;user-select:none;border-radius:0 8px 8px 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -250,19 +250,19 @@ tr:hover td{background:rgba(255,251,213,.04)}
 .rdet-sect{margin-bottom:18px}
 .rdet-sect-title{font-size:10px;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;display:flex;align-items:center;gap:6px}
 .rdet-tx-item{background:var(--s2);border:1px solid var(--b);border-radius:var(--rads);padding:10px 12px;margin-bottom:7px;font-size:12px}
-.rdet-tx-type{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;color:#0a0a0a}
+.rdet-tx-type{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:700;color:var(--on-a)}
 .rdet-money-item{background:var(--s2);border:1px solid var(--b);border-radius:var(--rads);padding:9px 12px;margin-bottom:7px;font-size:12px;border-left-width:3px}
 
 /* ═════ TEMA HARMONI — tampilan sama seperti Custom Order (hanya gaya, tidak mengubah data) ═════ */
 :root{--f:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;--m:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
-body.light{--on-a:#ffffff;--on-g:#ffffff;--gold-bg:#fde68a;--on-gold:#78350f;--bg:#f6faf7;--s:#FAFAFA;--s2:#ffffff;--s3:#f4f8f5;--b:rgba(3,69,67,.10);--b2:rgba(3,69,67,.2);--t:#282828;--t2:rgba(3,69,67,.62);--a:#034543;--adim:rgba(3,69,67,.07);--g:#047857;--gdim:#ecfdf5;--p:#034543;--pdim:rgba(3,69,67,.07);--r:#b91c1c;--rdim:#fef2f2;--gold:#92400e;--golddim:#fef3c7;--rad:12px;--rads:10px;--radl:14px;
+body.light{--warn:#c2410c;--bl:#0f766e;--on-a:#ffffff;--on-g:#ffffff;--gold-bg:#fde68a;--on-gold:#78350f;--bg:#f6faf7;--s:#FAFAFA;--s2:#ffffff;--s3:#f4f8f5;--b:rgba(3,69,67,.10);--b2:rgba(3,69,67,.2);--t:#282828;--t2:rgba(3,69,67,.78);--a:#034543;--adim:rgba(3,69,67,.07);--g:#047857;--gdim:#ecfdf5;--p:#034543;--pdim:rgba(3,69,67,.07);--r:#b91c1c;--rdim:#fef2f2;--gold:#92400e;--golddim:#fef3c7;--rad:12px;--rads:10px;--radl:14px;
   background:linear-gradient(150deg,#edfaf3 0%,#fffde8 35%,#fff8c2 100%)!important;background-attachment:fixed!important}
 /* Sidebar hijau polos seperti Custom Order */
 body.light #sidebar{background:#034543;border-right:none}
 body.light #sidebar::after{display:none}
 body.light .sb-top{border-bottom:1px solid rgba(255,251,213,.1)}
 body.light .ln{color:#FFFBD5;font-size:15px;letter-spacing:-.03em}
-body.light .lt{color:rgba(255,251,213,.4);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
+body.light .lt{color:rgba(255,251,213,.7);font-size:9px;letter-spacing:.08em;text-transform:uppercase}
 body.light nav{padding:10px 8px;gap:2px}
 body.light .nt{color:#FFFBD5;opacity:.68;font-size:12.5px;font-weight:500;border-left:none;border-radius:8px;padding:9px 11px}
 body.light .nt:hover{opacity:1;background:rgba(255,251,213,.1);border-left:none}
@@ -270,7 +270,7 @@ body.light .nt.active{opacity:1;color:#FFFBD5;background:rgba(255,251,213,.14);f
 body.light .sb-foot{border-top:1px solid rgba(255,251,213,.1)}
 /* Judul halaman */
 body.light .pt{font-size:24px;font-weight:800;letter-spacing:-.025em;background:none;-webkit-text-fill-color:#282828;color:#282828}
-body.light .ps{font-size:12px;color:rgba(3,69,67,.5)}
+body.light .ps{font-size:12px;color:var(--t2)}
 /* Kartu: putih bersih, garis tipis, tanpa gradasi/bayangan berat */
 body.light .card,body.light .sc,body.light .tw,body.light .iblock,body.light .rcard{background:#FAFAFA!important;border:1px solid rgba(3,69,67,.08);box-shadow:none}
 body.light .card{border-radius:14px;padding:20px}
@@ -313,7 +313,7 @@ body.light .btsm.gh:hover,body.light .btgh:hover{background:rgba(3,69,67,.05)}
 body.light .btnrm{border-radius:999px}
 body.light .bexp{border-radius:999px}
 /* Tabel bersih */
-body.light th{background:transparent!important;color:rgba(3,69,67,.5);font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid rgba(3,69,67,.1)}
+body.light th{background:transparent!important;color:var(--t2);font-size:11px;font-weight:700;letter-spacing:.04em;border-bottom:1px solid rgba(3,69,67,.1)}
 body.light td{border-bottom:1px solid rgba(3,69,67,.06);font-size:13px}
 body.light tr:hover td{background:rgba(3,69,67,.03)}
 /* Badge & pill */
@@ -922,7 +922,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
   <div class="card">
     <div class="ct">💾 Backup & Restore Data</div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:12px">Download semua data sebagai file JSON backup.</div>
-    <button onclick="downloadBackup()" style="padding:9px 20px;background:var(--bl);color:#fff;border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">⬇ Download Backup Data</button>
+    <button onclick="downloadBackup()" style="padding:9px 20px;background:var(--bl);color:var(--on-a);border:none;border-radius:var(--rads);font-family:var(--f);font-size:13px;font-weight:700;cursor:pointer">⬇ Download Backup Data</button>
   </div>
   <div class="card hanya-admin" id="upah-kosong-card" style="display:none">
     <div class="ct">⚠ Item tanpa upah</div>
@@ -2203,7 +2203,7 @@ function pilihDari(pre, item) {
     <div class="uksec"><div class="ukgl">Jumlah per Ukuran (tidak boleh melebihi yang tersedia)</div><div class="ukgrid">${Object.entries(uk).map(([u,q])=>`<div class="uki"><div class="ukl">${escH(u)}</div><input type="number" class="ukin" data-ukuran="${escH(u)}" min="0" max="${q}" value="${q}" oninput="${cfg.fn}()"><div style="font-size:9px;color:var(--t2);text-align:center">maks ${q}</div></div>`).join("")}</div></div>
     <div style="margin-top:5px;font-size:11px;font-family:var(--m);font-weight:700;color:var(--g)" id="ibt-${bid}"></div>
     ${upah ? (cari.mirip ? `<div style="font-size:10px;color:var(--t2);margin-top:3px">Upah memakai daftar "${escH(cari.im.nama)}"</div>` : "")
-      : `<div style="font-size:11px;color:#c2410c;background:#fff7ed;border-radius:6px;padding:5px 8px;margin-top:5px">⚠ Upah ${pre === "g" ? "gunting" : "jahit"} untuk <b>${escH(item)}</b> belum diatur Pak Adi — setoran tetap tersimpan, upah dihitung setelah Pak Adi mengisi daftar upah${role === "admin" ? " (isi di kolom Upah/pcs di atas, atau di Pengaturan → Daftar Item)" : ""}.<br>${tombolMintaAdmin(`Upah ${pre === "g" ? "GUNTING" : "JAHIT"} belum diatur untuk item: ${escH(item)}`, "", "setting", { isi: "upah", item })}</div>`}`;
+      : `<div style="font-size:11px;color:var(--warn);background:#fff7ed;border-radius:6px;padding:5px 8px;margin-top:5px">⚠ Upah ${pre === "g" ? "gunting" : "jahit"} untuk <b>${escH(item)}</b> belum diatur Pak Adi — setoran tetap tersimpan, upah dihitung setelah Pak Adi mengisi daftar upah${role === "admin" ? " (isi di kolom Upah/pcs di atas, atau di Pengaturan → Daftar Item)" : ""}.<br>${tombolMintaAdmin(`Upah ${pre === "g" ? "GUNTING" : "JAHIT"} belum diatur untuk item: ${escH(item)}`, "", "setting", { isi: "upah", item })}</div>`}`;
   c.appendChild(div);
   window[cfg.fn]();
   if (pre === "j") tebakOrderJahit(document.getElementById("j-pjt").value, item).catch(() => {});
@@ -2862,7 +2862,7 @@ async function loadKoreksiUsulan() {
       <div style="color:var(--t2)">Diajukan ${escH(d.createdByNama || "—")} · ${fmtTgl(d.tanggal)}${d.status !== "pending" ? ` · diputus ${escH(d.diputusOleh || "-")}${d.alasanTolak ? " — " + escH(d.alasanTolak) : ""}` : ""}</div>
       ${ksFotoHtml(d.fotos)}
       ${owner && d.status === "pending" ? `<div style="display:flex;gap:6px;margin-top:6px"><button class="btn-s" style="background:var(--g);color:#fff" onclick="setujuiKoreksi('${d._id}')">✓ Setujui</button><button class="btn-s" style="color:var(--r)" onclick="tolakKoreksi('${d._id}')">✗ Tolak</button></div>` : ""}
-      ${!owner && d.status === "pending" ? `<button type="button" class="btsm" style="background:#25d366;color:#fff;margin-top:4px" onclick='mintaAdmin("Mohon setujui koreksi stok", ${attrJ(`${ksNamaJenis[d.jenis] || d.jenis}: ${String(d.kunci).replace("||", " ")}${d.pemegang ? " (" + d.pemegang + ")" : ""} dari ${d.dari} → ${d.ke}\nAlasan: ${d.alasan}`)}, "stok", {isi:"koreksi"})'>📲 Ingatkan Pak Adi</button>` : ""}
+      ${!owner && d.status === "pending" ? `<button type="button" class="btsm" style="background:#15803d;color:#fff;margin-top:4px" onclick='mintaAdmin("Mohon setujui koreksi stok", ${attrJ(`${ksNamaJenis[d.jenis] || d.jenis}: ${String(d.kunci).replace("||", " ")}${d.pemegang ? " (" + d.pemegang + ")" : ""} dari ${d.dari} → ${d.ke}\nAlasan: ${d.alasan}`)}, "stok", {isi:"koreksi"})'>📲 Ingatkan Pak Adi</button>` : ""}
     </div>`;
   }).join("");
 }
@@ -2919,7 +2919,7 @@ async function riwayatKatalog() {
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:12px"
   const kotak = (x, l) => x ? `<span style="display:inline-flex;flex-direction:column;align-items:center;font-size:10px;color:var(--t2)"><span style="width:34px;height:34px;border-radius:7px;background:${escH(x.hex || "#ccc")};border:1px solid rgba(128,128,128,.4)"></span>${l}</span>` : ""
   const label = { ubah: "✏️ Ubah", hapus: "🗑 Hapus warna", "hapus foto": "🖼 Hapus foto" }
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:14px">
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:14px">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:16px">🕘 Riwayat perubahan katalog</b><button class="btn btn-tutup" id="rk-tutup">✕ Tutup</button></div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Kalau ada yang salah pencet, tekan <b>↩ Kembalikan</b> — warna/keterangan/foto kembali seperti sebelumnya.</div>
     ${daftar.length ? daftar.map(r => `<div style="border-top:1px solid var(--b);padding:8px 0;display:flex;gap:10px;align-items:center">
@@ -2955,14 +2955,14 @@ async function bagikanKatalog() {
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px"
   const ji = document.getElementById("kt-jenis").value, merek = ji !== "" ? katalog.jenis[+ji]?.nama : ""
   const link = LINK_KATALOG_PUBLIK + (merek ? "?merek=" + encodeURIComponent(merek) : "")
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:440px;width:100%;padding:16px">
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:440px;width:100%;padding:16px">
     <div style="font-size:16px;font-weight:800;margin-bottom:6px">📤 Daftar Kain Harmoni Indonesia</div>
     <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Link untuk calon customer — hanya menampilkan kode, keterangan, contoh warna & foto (<b>stok tidak tampil</b>). Customer bisa memilih warna lalu mengirim pilihannya ke WA Harmoni.</div>
     <input id="bk-link" readonly value="${escH(link)}" style="width:100%;font-size:12px;margin-bottom:8px">
     <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:6px"><input type="checkbox" id="bk-foto"> 📷 Langsung buka <b>"Cari warna dari foto"</b> (untuk customer yang punya contoh kain)</label>
     <label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:8px"><input type="checkbox" id="bk-semua" ${merek ? "" : "checked"}> Semua merek ${merek ? `(tidak dicentang = hanya ${escH(merek)})` : ""}</label>
     ${role === "admin" || bolehKatalog() ? `<div class="fg" style="margin-bottom:8px"><label>No. WA tujuan pesan customer (CS Harmoni)</label><input type="tel" id="bk-wa" value="${escH(katalog.waCS || "")}" placeholder="08xx…"></div>` : ""}
-    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btg" id="bk-salin" style="flex:1">📋 Salin link</button><button class="btn" id="bk-wa-kirim" style="flex:1;background:#25d366;color:#fff">📲 Kirim via WA</button><a class="btn" href="${escH(link)}" id="bk-buka" target="_blank" style="flex:1;text-align:center;text-decoration:none">👁 Lihat</a></div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn btg" id="bk-salin" style="flex:1">📋 Salin link</button><button class="btn" id="bk-wa-kirim" style="flex:1;background:#15803d;color:#fff">📲 Kirim via WA</button><a class="btn" href="${escH(link)}" id="bk-buka" target="_blank" style="flex:1;text-align:center;text-decoration:none">👁 Lihat</a></div>
     <button class="btn btn-tutup" id="bk-tutup" style="width:100%;margin-top:8px">✕ Tutup</button></div>`
   document.body.appendChild(bg)
   const linkNow = () => { const pakaiMerek = !(bg.querySelector("#bk-semua").checked || !merek), foto = bg.querySelector("#bk-foto").checked
@@ -2993,9 +2993,9 @@ async function loadKatalog() {
   const alat = document.getElementById("kt-alat")
   if (bolehKatalog()) {
     alat.style.display = "flex"
-    alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>${isOwner ? `<button class="btsm" onclick="riwayatKatalog()">🕘 Riwayat / kembalikan</button>` : ""}<button class="btsm" onclick="tambahJenisKain()">+ Jenis kain</button><button class="btsm" onclick="tambahWarnaKain()">+ Warna</button>`
+    alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:var(--on-a)" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#15803d;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>${isOwner ? `<button class="btsm" onclick="riwayatKatalog()">🕘 Riwayat / kembalikan</button>` : ""}<button class="btsm" onclick="tambahJenisKain()">+ Jenis kain</button><button class="btsm" onclick="tambahWarnaKain()">+ Warna</button>`
       + KATALOG_SIAP.filter(k => !katalog.jenis.some(j => j.nama.toUpperCase() === k.nama)).map(k => `<button class="btsm" style="background:var(--g);color:var(--on-g)" onclick="imporKatalog('${escH(k.nama)}')">⬇ Impor katalog ${escH(k.nama)} (${k.jumlah} warna)</button>`).join("")
-  } else { alat.style.display = katalog.jenis.length ? "flex" : "none"; alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:#fff" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#25d366;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>` }
+  } else { alat.style.display = katalog.jenis.length ? "flex" : "none"; alat.innerHTML = `<button class="btsm" style="background:var(--bl);color:var(--on-a)" onclick="cariWarnaFoto()">📷 Cari warna dari foto</button><button class="btsm" style="background:#15803d;color:#fff" onclick="bagikanKatalog()">📤 Link katalog untuk customer</button>` }
   renderKatalog()
 }
 function renderKatalog() {
@@ -3009,7 +3009,7 @@ function renderKatalog() {
       daftar.push({ i, k, j, v, stok }) }) })
   document.getElementById("kt-tab").innerHTML = katalog.jenis.length > 0 ? [["", "Semua"], ...katalog.jenis.map((j, i) => [String(i), j.nama])].map(([v, l]) => `<button class="btsm" onclick="document.getElementById('kt-jenis').value='${v}';renderKatalog()" style="${String(ji ?? "") === v ? "background:var(--g);color:var(--on-g);font-weight:800" : "opacity:.75"}">${escH(l)}${v !== "" ? " · " + (katalog.jenis[+v].varian || []).length : ""}</button>`).join("") : ""
   document.getElementById("kt-info").textContent = katalog.jenis.length ? `${daftar.length} warna ditampilkan` + (bolehKatalog() ? " · ketuk warna untuk lihat/ubah" : " · ketuk warna untuk lihat detail") : (bolehKatalog() ? "Katalog masih kosong — tekan tombol Impor katalog atau + Jenis kain." : "Katalog belum diimpor — minta Admin membuka menu 🎨 Katalog Kain lalu menekan tombol ⬇ Impor katalog.")
-  document.getElementById("kt-grid").innerHTML = daftar.slice(0, 600).map(x => `<div onclick="detailWarna(${x.i},${x.k})" style="cursor:pointer;border:1px solid var(--b);border-radius:10px;overflow:hidden;background:var(--s1,#fff)">
+  document.getElementById("kt-grid").innerHTML = daftar.slice(0, 600).map(x => `<div onclick="detailWarna(${x.i},${x.k})" style="cursor:pointer;border:1px solid var(--b);border-radius:10px;overflow:hidden;background:var(--s)">
       <div style="height:54px;background:${escH(x.v.hex || "#ccc")}"></div>
       <div style="padding:5px 7px;font-size:11px;line-height:1.35">
         <b style="font-size:12px">${escH(x.v.kode)}</b>${x.v.adaFoto ? " 📷" : ""}<div style="color:var(--t2);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escH(x.j.nama)}${x.v.ket ? " · " + escH(x.v.ket) : ""}</div>
@@ -3021,7 +3021,7 @@ async function detailWarna(i, k, pilih) {
   let foto = ""
   if (v.adaFoto) { try { foto = (await db.collection("katalog_foto").doc(idFotoKatalog(j, v)).get()).data()?.foto || "" } catch (e) {} }
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px"
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto">
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto">
     ${foto ? `<img src="${foto}" style="width:100%;max-height:260px;object-fit:cover;display:block">` : `<div style="height:140px;background:${escH(v.hex || "#ccc")}"></div>`}
     <div style="padding:14px">
       <div style="font-size:20px;font-weight:800">${escH(v.kode)} <span style="font-size:13px;font-weight:600;color:var(--t2)">${escH(j.nama)}</span></div>
@@ -3173,8 +3173,8 @@ let _peringatanCW = []
 // Staff wajib menyatakan sudah mencocokkan dengan buku katalog sebelum kode hasil foto dipakai
 function konfirmasiCekUlang(j, v, peringatan, lanjut) {
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9700;display:flex;align-items:center;justify-content:center;padding:14px"
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:400px;width:100%;padding:16px">
-    <div style="font-size:16px;font-weight:800;color:#c2410c;margin-bottom:6px">⚠️ Cek ulang dulu</div>
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:400px;width:100%;padding:16px">
+    <div style="font-size:16px;font-weight:800;color:var(--warn);margin-bottom:6px">⚠️ Cek ulang dulu</div>
     <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px"><span style="width:44px;height:44px;border-radius:8px;background:${escH(v.hex)};border:1px solid rgba(128,128,128,.4)"></span><b style="font-size:15px">${escH(j.nama)} ${escH(v.kode)}</b>${v.ket ? `<span style="color:var(--r);font-weight:700;font-size:12px">${escH(v.ket)}</span>` : ""}</div>
     <div style="font-size:12px;line-height:1.5">Hasil dari foto hanya <b>perkiraan</b>. Buka buku katalog <b>${escH(j.nama)}</b>, cari kode <b>${escH(v.kode)}</b>, lalu tempelkan kain ke contoh warnanya di cahaya siang.</div>
     ${peringatan.length ? `<ul style="font-size:12px;color:#9a3412;margin:6px 0 0 16px;padding:0">${peringatan.map(t => `<li>${t}</li>`).join("")}</ul>` : ""}
@@ -3189,7 +3189,7 @@ async function cariWarnaFoto(setelah) {
   await muatKatalog(); if (!katalog.jenis.length) return toast("Katalog masih kosong — impor katalog dulu di menu 🎨 Katalog Kain", "w")
   _stokKatalog = (await db.collection("config").doc("stok_kain").get()).data() || {}
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:9500;display:flex;align-items:center;justify-content:center;padding:10px"
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:14px">
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;padding:14px">
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><b style="font-size:16px">📷 Cari warna dari foto</b><button class="btn btn-tutup" id="cw-tutup">✕ Tutup</button></div>
     <details id="cw-panduan" open style="margin:8px 0;background:var(--gdim,rgba(0,150,100,.07));border-radius:10px;padding:8px 10px"><summary style="cursor:pointer;font-weight:700;font-size:12px">Panduan foto</summary>${PANDUAN_FOTO}</details>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">
@@ -3265,8 +3265,8 @@ async function pilihDariKatalog(setelah) {
   await muatKatalog(); _stokKatalog = (await db.collection("config").doc("stok_kain").get()).data() || {}
   if (!katalog.jenis.length) return toast("Katalog kain masih kosong — isi di menu 🎨 Katalog Kain", "w")
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:8000;display:flex;align-items:center;justify-content:center;padding:12px"
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:12px">
-    <div style="display:flex;gap:8px;margin-bottom:8px"><input type="search" id="pk-cari" placeholder="Cari kode / keterangan…" style="flex:1"><button class="btsm" id="pk-foto" style="background:var(--bl);color:#fff">📷 Dari foto</button><button class="btn btn-tutup" id="pk-tutup">✕ Tutup</button></div>
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:640px;width:100%;max-height:88vh;display:flex;flex-direction:column;padding:12px">
+    <div style="display:flex;gap:8px;margin-bottom:8px"><input type="search" id="pk-cari" placeholder="Cari kode / keterangan…" style="flex:1"><button class="btsm" id="pk-foto" style="background:var(--bl);color:var(--on-a)">📷 Dari foto</button><button class="btn btn-tutup" id="pk-tutup">✕ Tutup</button></div>
     <div id="pk-tab" style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"></div>
     <div id="pk-grid" style="overflow:auto;flex:1 1 auto;min-height:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));grid-auto-rows:max-content;align-content:start;gap:8px"></div></div>`
   document.body.appendChild(bg)
@@ -3276,7 +3276,7 @@ async function pilihDariKatalog(setelah) {
     bg.querySelectorAll("#pk-tab [data-j]").forEach(b => b.onclick = () => { pkJ = +b.dataset.j; isi() })
     katalog.jenis.forEach((j, i) => { if (i !== pkJ && !q) return; (j.varian || []).forEach((v, k) => { if (!q || `${j.nama} ${v.kode} ${v.ket || ""}`.toUpperCase().includes(q)) out.push({ i, k, j, v }) }) })
     bg.querySelector("#pk-grid").innerHTML = out.slice(0, 400).map(x => { const st = +(_stokKatalog[namaKainKatalog(x.j, x.v)] || 0)
-      return `<div data-i="${x.i}" data-k="${x.k}" style="cursor:pointer;border:1px solid var(--b);border-radius:8px;overflow:hidden;min-height:96px;background:var(--s1,#fff)"><div style="height:52px;background:${escH(x.v.hex)}"></div><div style="padding:4px 6px;font-size:10px"><b style="font-size:11px">${escH(x.v.kode)}</b> ${escH(x.v.ket || "")}<div style="color:var(--t2)">${escH(x.j.nama)} · ${st > 0 ? +st.toFixed(1) + " m" : "stok 0"}</div></div></div>` }).join("")
+      return `<div data-i="${x.i}" data-k="${x.k}" style="cursor:pointer;border:1px solid var(--b);border-radius:8px;overflow:hidden;min-height:96px;background:var(--s)"><div style="height:52px;background:${escH(x.v.hex)}"></div><div style="padding:4px 6px;font-size:10px"><b style="font-size:11px">${escH(x.v.kode)}</b> ${escH(x.v.ket || "")}<div style="color:var(--t2)">${escH(x.j.nama)} · ${st > 0 ? +st.toFixed(1) + " m" : "stok 0"}</div></div></div>` }).join("")
     if (role !== "admin") bg.querySelector("#pk-grid").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:12px;color:var(--t2);padding:8px 2px">${out.length ? "Kode yang dicari tidak ada?" : "Kode tidak ditemukan di katalog."} ${tombolMintaAdmin("Kode kain belum ada di katalog", q ? "Yang dicari: " + q + " (katalog " + (katalog.jenis[pkJ]?.nama || "") + ")" : "", "katalog", { isi: "katalog", cari: q })}</div>`)
     bg.querySelectorAll("[data-i]").forEach(el => el.onclick = () => { const j = katalog.jenis[+el.dataset.i], v = j.varian[+el.dataset.k]; bg.remove(); setelah(namaKainKatalog(j, v)) }) }
   bg.querySelector("#pk-foto").onclick = () => { bg.remove(); cariWarnaFoto(setelah) }
@@ -3450,7 +3450,7 @@ function kaCekItem(asalOrder) {
   const ada = itemDiDaftar(v)
   if (ada) { if (ada.nama !== v) el.value = ada.nama; info.innerHTML = `<span style="color:var(--g)">✓ Ada di daftar upah</span>${asalOrder && kunciItem(asalOrder) !== kunciItem(ada.nama) ? ` <span style="color:var(--t2)">(di order: ${escH(asalOrder)})</span>` : ""}`; return }
   const c = cariItemUpah(v)
-  info.innerHTML = `<span style="color:#c2410c">⚠ "${escH(v)}" belum ada di Daftar Item & Upah.</span>`
+  info.innerHTML = `<span style="color:var(--warn)">⚠ "${escH(v)}" belum ada di Daftar Item & Upah.</span>`
     + (c.im ? ` <a href="javascript:void(0)" onclick="document.getElementById('ka-item').value=${attrJ(c.im.nama).replace(/"/g, "&quot;")};kaCekItem()" style="color:var(--bl)">Pakai "${escH(c.im.nama)}"?</a>` : "")
     + (role === "admin" ? ` <a href="javascript:void(0)" onclick="isiUpahItem(document.getElementById('ka-item').value.trim()).then(kaCekItem)" style="color:var(--bl)">+ Tambah ke daftar upah</a>` : `<br>${tombolMintaAdmin("Item belum ada di Daftar Item & Upah", v, "setting", { isi: "upah", item: v })}`)
 }
@@ -3463,7 +3463,7 @@ function mintaAdmin(judul, rincian, halaman, p) {
   window.open(`https://api.whatsapp.com/send?${no ? "phone=" + no + "&" : ""}text=${encodeURIComponent(pesan)}`, "_blank")
 }
 const tombolMintaAdmin = (judul, rincian, halaman, p) => role === "admin" ? "" :
-  `<button type="button" class="btsm" style="background:#25d366;color:#fff;margin-top:4px" onclick='mintaAdmin(${attrJ(judul)},${attrJ(rincian)},${attrJ(halaman)},${attrJ(p)})'>📲 WA Adi untuk diisi</button>`
+  `<button type="button" class="btsm" style="background:#15803d;color:#fff;margin-top:4px" onclick='mintaAdmin(${attrJ(judul)},${attrJ(rincian)},${attrJ(halaman)},${attrJ(p)})'>📲 WA Adi untuk diisi</button>`
 function bacaHash() { const [pg, q] = location.hash.slice(1).split("?"); return { pg, p: Object.fromEntries(new URLSearchParams(q || "")) } }
 function sorotBagian(id) {
   const el = document.getElementById(id); if (!el) return
@@ -4149,7 +4149,7 @@ async function loadQCHist() {
   const docs = await fsAll("qc");
   renderHistList("qc-hist","qc-cnt",docs,d=>`
     <div class="card">
-      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b>${d.operator?" — "+escH(d.operator):""} ${d.status==="menunggu"?'<span style="font-size:11px;color:#c2410c;font-weight:700">⏳ menunggu Admin</span>':d.status==="ditolak"?`<span style="font-size:11px;color:var(--r);font-weight:700">✕ ditolak${d.alasanTolak?": "+escH(d.alasanTolak):""}</span>`:d.disetujuiOleh?`<span style="font-size:11px;color:var(--g)">✓ disetujui ${escH(d.disetujuiOleh)}</span>`:""}</div>
+      <div class="card-h"><span class="cl">${fmtTgl(d.tanggal)}</span> <b>${escH(d.penjahit)}</b>${d.operator?" — "+escH(d.operator):""} ${d.status==="menunggu"?'<span style="font-size:11px;color:var(--warn);font-weight:700">⏳ menunggu Admin</span>':d.status==="ditolak"?`<span style="font-size:11px;color:var(--r);font-weight:700">✕ ditolak${d.alasanTolak?": "+escH(d.alasanTolak):""}</span>`:d.disetujuiOleh?`<span style="font-size:11px;color:var(--g)">✓ disetujui ${escH(d.disetujuiOleh)}</span>`:""}</div>
       <div>${itemsBadge(d.items.map(i=>({nama:i.nama,ukuran:i.ukuran,qty:"✔"+i.ok+" ✘"+i.reject})))}</div>
       ${d.order?`<div style="font-size:11px;color:var(--t2);margin-top:4px">Order: ${escH(d.order)}</div>`:""}
       ${d.totalReject?`<div style="font-size:12px;color:var(--r);font-weight:700;margin-top:4px">✘ ${d.totalReject} reject — ${escH(d.alasanReject||"")} · ${d.nasibReject==="rusak"?"afkir":"dikembalikan ke penjahit"}</div>`:""}
@@ -4280,7 +4280,7 @@ async function loadRiwayat() {
     const whoEsc = who.replace(/'/g,"\\'");
     const typeLbl = {jahit:"🧵 Setor Jahitan",gunting:"✂️ Setor Guntingan",ambil:"📦 Ambil Jahitan"}[d.type]||d.type||"—";
     const actions = canEdit ? `<div style="display:flex;gap:6px;margin-top:6px">
-      <button class="btn-del" style="background:var(--bl);color:#fff" onclick="editTxLite('${d._id}','${whoEsc}')">✏️ Edit</button>
+      <button class="btn-del" style="background:var(--bl);color:var(--on-a)" onclick="editTxLite('${d._id}','${whoEsc}')">✏️ Edit</button>
       <button class="btn-del" onclick="delTx('${d._id}',this)">🗑️ Hapus</button>
     </div>` : "";
     return `<div class="card">
@@ -4382,7 +4382,7 @@ function upahTx(d) { if (!d) return 0; if (d._upah != null) return d._upah; retu
 const perkiraanAmbil = d => d && d.type === "ambil" ? (+d.perkiraanUpah || +d.totalUpah || 0) : 0;
 function statusBayarTx(d) {
   const upah = upahTx(d);
-  const tunggu = d._upahMenunggu ? `<span style="font-size:9px;background:rgba(234,88,12,.1);color:#c2410c;padding:2px 7px;border-radius:20px;font-weight:800;border:1px solid #c2410c">⏳ ${d._pcsMenunggu} PCS MENUNGGU QC · ${fmtRp(d._upahMenunggu)}</span> ` : ""
+  const tunggu = d._upahMenunggu ? `<span style="font-size:9px;background:rgba(234,88,12,.1);color:var(--warn);padding:2px 7px;border-radius:20px;font-weight:800;border:1px solid var(--warn)">⏳ ${d._pcsMenunggu} PCS MENUNGGU QC · ${fmtRp(d._upahMenunggu)}</span> ` : ""
   if (!upah) return tunggu;
   const dibayar = d._dibayar || 0;
   if (dibayar >= upah) return tunggu + `<span style="font-size:9px;background:var(--gdim);color:var(--g);padding:2px 7px;border-radius:20px;font-weight:800;border:1px solid var(--g)">✓ SUDAH DIBAYAR</span>`;
@@ -4437,7 +4437,7 @@ function showRingDetail(name) {
   document.getElementById("rdet-tx").innerHTML = txSorted.length ? txSorted.map(d=>{
     const items = (d.items||[]).map(i=>`<span class="tag">${escH(i.nama)}${i.ukuran?" "+i.ukuran:""}: ${i.pcs} pcs</span>`).join(" ");
     const actions = canEdit ? `<div style="display:flex;gap:6px;margin-top:6px">
-        <button class="btn-del" style="background:var(--bl);color:#fff" onclick="event.stopPropagation();editTxLite('${d._id}','${nameEsc}')">✏️ Edit</button>
+        <button class="btn-del" style="background:var(--bl);color:var(--on-a)" onclick="event.stopPropagation();editTxLite('${d._id}','${nameEsc}')">✏️ Edit</button>
         <button class="btn-del" onclick="event.stopPropagation();delTxFromRing('${d._id}','${nameEsc}')">🗑️ Hapus</button>
       </div>` : "";
     return `<div class="rdet-tx-item">
@@ -4603,7 +4603,7 @@ async function loadStokRingkas(segar) {
     const tot = rows.reduce((t, r) => { Object.keys(t).forEach(k => t[k] += r[k]); return t }, { cut: 0, gun: 0, jah: 0, setor: 0, retur: 0, tunggu: 0, jadi: 0, lolos: 0, rej: 0, lolos4: 0, kel4: 0 })
     const sumP = rows.reduce((t, r) => t + hitung(r).perkiraan, 0), ht = hitung(tot, sumP)
     const baris = (lbl, v, tebal) => { const h = hitung(v, tebal ? sumP : null)
-      const ed = (jenis, n) => isOwner && !tebal ? `<button type="button" data-n="${escH(nm)}" data-u="${escH(lbl)}" data-jenis="${jenis}" onclick="rkEditTahap(this)" title="Ubah (Owner)" style="border:1px dashed var(--b);background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:inherit">${n || 0} ✏️</button>` : sel(n); return `<tr style="border-top:1px solid var(--b)${tebal ? ";font-weight:800;background:var(--s2)" : ""}"><td style="padding:5px 6px;font-weight:700">${escH(lbl)}</td><td ${td}>${ed('ambil_kain', v.cut)}</td><td ${td}>${ed('guntingan', v.gun)}</td><td ${td}>${ed('jahitan', v.jah)}</td><td ${td}>${ed('setor', v.setor)}</td><td ${td}>${isOwner && !tebal && v.retur ? `<button type="button" onclick="go('qc')" title="Proses di QC" style="border:1px dashed #7c3aed;background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:#7c3aed">${v.retur} ↗</button>` : sel(v.retur)}</td><td ${td}>${isOwner && !tebal && v.tunggu ? `<button type="button" onclick="go('qc')" title="Buka QC untuk disetujui" style="border:1px dashed #c2410c;background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:#c2410c">${v.tunggu} ↗</button>` : sel(v.tunggu)}</td><td ${td}>${isOwner && !tebal ? `<button type="button" data-n="${escH(nm)}" data-u="${escH(lbl)}" data-j="${v.jadi}" onclick="rkEditJadi(this.dataset.n,this.dataset.u,+this.dataset.j)" title="Ubah stok jadi (Owner)" style="border:1px dashed var(--g);background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);font-weight:800;color:var(--g)">${v.jadi} ✏️</button>` : `<b style="color:var(--g)">${sel(v.jadi)}</b>`}</td><td ${td}><b>${h.perkiraan}</b></td><td ${td}>${h.prod ? (+h.prod.toFixed(1)) : "·"}</td><td ${td}>${h.laku ? (+h.laku.toFixed(1)) : "·"}</td><td ${td}>${h.laku ? `<span style="color:${h.cukup < 2 ? "var(--r)" : h.cukup < 4 ? "#c2410c" : "var(--g)"};font-weight:700">${mg(h.cukup)}</span>` : "·"}</td></tr>` }
+      const ed = (jenis, n) => isOwner && !tebal ? `<button type="button" data-n="${escH(nm)}" data-u="${escH(lbl)}" data-jenis="${jenis}" onclick="rkEditTahap(this)" title="Ubah (Owner)" style="border:1px dashed var(--b);background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:inherit">${n || 0} ✏️</button>` : sel(n); return `<tr style="border-top:1px solid var(--b)${tebal ? ";font-weight:800;background:var(--s2)" : ""}"><td style="padding:5px 6px;font-weight:700">${escH(lbl)}</td><td ${td}>${ed('ambil_kain', v.cut)}</td><td ${td}>${ed('guntingan', v.gun)}</td><td ${td}>${ed('jahitan', v.jah)}</td><td ${td}>${ed('setor', v.setor)}</td><td ${td}>${isOwner && !tebal && v.retur ? `<button type="button" onclick="go('qc')" title="Proses di QC" style="border:1px dashed #7c3aed;background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:#7c3aed">${v.retur} ↗</button>` : sel(v.retur)}</td><td ${td}>${isOwner && !tebal && v.tunggu ? `<button type="button" onclick="go('qc')" title="Buka QC untuk disetujui" style="border:1px dashed var(--warn);background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);color:var(--warn)">${v.tunggu} ↗</button>` : sel(v.tunggu)}</td><td ${td}>${isOwner && !tebal ? `<button type="button" data-n="${escH(nm)}" data-u="${escH(lbl)}" data-j="${v.jadi}" onclick="rkEditJadi(this.dataset.n,this.dataset.u,+this.dataset.j)" title="Ubah stok jadi (Owner)" style="border:1px dashed var(--g);background:transparent;border-radius:6px;padding:1px 8px;cursor:pointer;font-family:var(--m);font-weight:800;color:var(--g)">${v.jadi} ✏️</button>` : `<b style="color:var(--g)">${sel(v.jadi)}</b>`}</td><td ${td}><b>${h.perkiraan}</b></td><td ${td}>${h.prod ? (+h.prod.toFixed(1)) : "·"}</td><td ${td}>${h.laku ? (+h.laku.toFixed(1)) : "·"}</td><td ${td}>${h.laku ? `<span style="color:${h.cukup < 2 ? "var(--r)" : h.cukup < 4 ? "var(--warn)" : "var(--g)"};font-weight:700">${mg(h.cukup)}</span>` : "·"}</td></tr>` }
     return `<div class="card" style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline;margin-bottom:6px"><b>${escH(nm)}</b>
       <span style="font-size:11px;color:var(--t2)">perkiraan jadi <b style="color:var(--t)">${ht.perkiraan} pcs</b>${ht.proses ? ` · proses selesai ${mg(ht.selesai)}` : ""}${ht.rejRate ? ` · reject ${Math.round(ht.rejRate * 100)}%` : ""}</span></div>
       ${innerWidth < 700 ? '<div style="font-size:10px;color:var(--t2);text-align:right">geser tabel ke kanan →</div>' : ""}<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;min-width:780px"><thead><tr><th style="padding:5px 6px;font-size:10px;color:var(--t2);text-align:left">UKURAN</th><th ${th}>✂️ KAIN DI CUTTING</th><th ${th}>✂️ GUNTINGAN</th><th ${th}>🧵 DI PENJAHIT</th><th ${th}>📥 DISETOR, BELUM QC</th><th ${th}>↩️ RETUR, BELUM QC</th><th ${th}>⏳ QC BELUM DISETUJUI</th><th ${th}>✅ JADI</th><th ${th}>PERKIRAAN JADI</th><th ${th}>LOLOS QC /MGG</th><th ${th}>KELUAR /MGG</th><th ${th}>CUKUP UNTUK</th></tr></thead>
@@ -4628,7 +4628,7 @@ async function rkMassalCek() {
   })
   _rkMassal = baris.filter(b => b.dari !== b.ke)
   el.innerHTML = (salah.length ? `<div style="color:var(--r);font-size:12px;margin-bottom:6px">${salah.map(escH).join("<br>")}</div>` : "")
-    + (baris.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:var(--t2);font-size:10px"><th style="text-align:left">BARANG</th><th>UK</th><th style="text-align:right">SEKARANG</th><th style="text-align:right">JADI</th></tr>${baris.map(b => `<tr style="border-top:1px solid var(--b)${b.dari === b.ke ? ";opacity:.45" : ""}"><td>${escH(b.nama)}${b.baru ? ' <span style="color:#c2410c;font-size:10px">⚠ tidak ada di item master</span>' : ""}</td><td style="text-align:center">${escH(b.uk)}</td><td style="text-align:right;font-family:var(--m)">${escH(b.dari)}</td><td style="text-align:right;font-family:var(--m);font-weight:800;color:${b.ke > b.dari ? "var(--g)" : b.ke < b.dari ? "var(--r)" : "inherit"}">${escH(b.ke)}</td></tr>`).join("")}</table>
+    + (baris.length ? `<table style="width:100%;border-collapse:collapse;font-size:12px"><tr style="color:var(--t2);font-size:10px"><th style="text-align:left">BARANG</th><th>UK</th><th style="text-align:right">SEKARANG</th><th style="text-align:right">JADI</th></tr>${baris.map(b => `<tr style="border-top:1px solid var(--b)${b.dari === b.ke ? ";opacity:.45" : ""}"><td>${escH(b.nama)}${b.baru ? ' <span style="color:var(--warn);font-size:10px">⚠ tidak ada di item master</span>' : ""}</td><td style="text-align:center">${escH(b.uk)}</td><td style="text-align:right;font-family:var(--m)">${escH(b.dari)}</td><td style="text-align:right;font-family:var(--m);font-weight:800;color:${b.ke > b.dari ? "var(--g)" : b.ke < b.dari ? "var(--r)" : "inherit"}">${escH(b.ke)}</td></tr>`).join("")}</table>
       ${_rkMassal.length ? `<button type="button" class="btn btg" style="margin-top:8px;width:100%" onclick="rkMassalSimpan()">💾 Simpan ${_rkMassal.length} perubahan</button>` : '<div style="font-size:12px;color:var(--t2);margin-top:6px">Semua angka sudah sama, tidak ada yang diubah.</div>'}` : "")
 }
 async function rkMassalSimpan() {
@@ -4655,7 +4655,7 @@ async function rkEditTahap(btn) {
   const orang = [...new Set([...(settings[cfg.orang] || []), ...Object.keys(data)])].sort()
   const judul = { ambil_kain: "✂️ Kain di cutting", guntingan: "✂️ Guntingan", jahitan: "🧵 Di penjahit", setor: "📥 Disetor, belum QC" }[jenis]
   const bg = document.createElement("div"); bg.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:9000;display:flex;align-items:center;justify-content:center;padding:14px"
-  bg.innerHTML = `<div style="background:var(--s1,#fff);color:var(--t1,#111);border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:14px">
+  bg.innerHTML = `<div style="background:var(--s);color:var(--t1,#111);border-radius:14px;max-width:420px;width:100%;max-height:90vh;overflow:auto;padding:14px">
     <div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div><b>${judul}</b><div style="font-size:12px;color:var(--t2)">${escH(nama)} · ${escH(uk)}</div></div><button class="btn btn-tutup" data-x>✕ Tutup</button></div>
     <div style="font-size:11px;color:var(--t2);margin:8px 0">Isi angka yang benar per ${cfg.orang === "operator" ? "operator cutting" : "penjahit"} (pcs). Kosongkan / 0 kalau tidak memegang.</div>
     <div style="display:grid;grid-template-columns:1fr 90px;gap:6px;align-items:center">${orang.map(o => `<span style="font-size:13px">${escH(o)}</span><input type="number" min="0" data-o="${escH(o)}" value="${+((data[o] || {})[kunci] || 0) || ""}" placeholder="0" style="text-align:right">`).join("")}</div>
@@ -4818,7 +4818,7 @@ async function loadProgress() {
         <div class="sc uang"><div class="scl">Saldo</div><div class="scv" style="color:${saldo>=0?"var(--g)":"var(--r)"};font-size:11px">${fmtRp(saldo)}</div></div>
       </div>
       ${potongan.length?`<div class="uang" style="margin-top:8px;font-size:11px;color:var(--r)">${potongan.map(d=>`✂️ Potongan retur: ${d.pcs} pcs ${escH(d.nama)} ${escH(d.ukuran||"")} (${escH(d.alasan||"afkir")}) − ${fmtRp(d.jumlah)}`).join("<br>")}</div>`:""}
-      ${upahTunggu?`<div style="margin-top:8px;font-size:11px;color:#c2410c;font-weight:700">⏳ ${pcsTunggu} pcs sudah disetor, menunggu QC<span class="uang"> — upah ${fmtRp(upahTunggu)} belum bisa dibayar</span></div>`:""}
+      ${upahTunggu?`<div style="margin-top:8px;font-size:11px;color:var(--warn);font-weight:700">⏳ ${pcsTunggu} pcs sudah disetor, menunggu QC<span class="uang"> — upah ${fmtRp(upahTunggu)} belum bisa dibayar</span></div>`:""}
       ${holding.length?`<div style="margin-top:8px;font-size:11px;color:var(--t2)">Bahan dipegang: ${holding.map(k=>`${escH(k.replace("||"," "))}: ${pjStok[k]}`).join(" · ")}</div>`:""}
     </div>`;
   }).join("");
