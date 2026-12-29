@@ -351,6 +351,19 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 body.penjahit-saja nav .nt:not(#t-order){display:none!important}
 .ob-foto{display:flex;gap:8px;overflow-x:auto;margin:10px 0;padding-bottom:4px}
 .ob-foto img{height:150px;max-width:85vw;object-fit:cover;border-radius:8px;cursor:pointer;flex:none;border:1px solid var(--b)}
+.izin-grup{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:4px 0}
+.izin-grup-l{font-size:11px;font-weight:700;color:var(--t2);min-width:92px;text-transform:uppercase;letter-spacing:.4px}
+.izin-chip{display:inline-flex;align-items:center;gap:4px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--b2);font-size:13px;cursor:pointer;user-select:none;color:var(--t2);background:transparent;line-height:1.2}
+.izin-chip input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.izin-chip::before{content:"○";font-size:12px;opacity:.6}
+.izin-chip.on{background:var(--g);border-color:var(--g);color:var(--on-g);font-weight:700}
+.izin-chip.on::before{content:"✓";opacity:1}
+.gd-orang{border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.gd-orang-h{display:flex;align-items:center;gap:8px;margin-bottom:4px}
+.gd-baru{border:1.5px dashed var(--b2);border-radius:12px;padding:10px 12px;margin-top:4px}
+.gd-tugas{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:6px}
+.gd-tugas div{font-size:12px;padding:6px 10px;border-radius:8px;background:var(--s3);border:1px solid var(--b)}
+@media(max-width:600px){.izin-grup-l{min-width:100%}}
 </style>
 </head>
 <body>
@@ -929,20 +942,18 @@ body.penjahit-saja nav .nt:not(#t-order){display:none!important}
   <div class="ph"><div class="pt">⚙️ Pengaturan</div><div class="ps">Konveksi, penjahit, item & pengguna</div></div>
   <div class="card hanya-admin" style="display:none">
     <div class="ct">🏬 Petugas & Tugas — siapa yang mencatat apa</div>
-    <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Selain Admin, hanya orang yang dicentang yang bisa mencatat bagian itu — jadi tiap catatan jelas penanggung jawabnya. <b>Setor Guntingan, Ambil Jahitan, Setor Jahitan, QC & Stok Keluar</b>: selama belum ada satu orang pun yang dicentang, semua staff masih bisa mencatat (seperti sekarang); begitu ada yang dicentang, hanya dia. Saran: yang mencatat Kain Masuk ≠ Pengambilan Kain, yang mencatat Setor Jahitan ≠ QC, penjahit/penggunting tidak mencatat setorannya sendiri. Akun penjahit yang hanya perlu melihat order & gambar: atur di Portal → Manajemen User → peran <b>Penjahit</b>.</div>
-    <div class="tglist" id="gudang-tags"></div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Tekan nama tugas untuk menyalakan/mematikan: <b>hijau ✓ = boleh mencatat</b>. Admin selalu boleh semua. Untuk tugas produksi, selama belum ada yang ditunjuk semua staff masih bisa mencatat; begitu ada yang ditunjuk, hanya dia. Akun penjahit (hanya lihat order & gambar) diatur di Portal → peran <b>Penjahit</b>.</div>
+    <div id="gd-per-tugas" style="margin-bottom:12px"></div>
+    <div class="tglist" id="gudang-tags" style="display:block"></div>
+    <div class="gd-baru">
+    <div style="font-weight:700;font-size:13px;margin-bottom:6px">➕ Tambah petugas</div>
     <div style="display:flex;gap:7px;flex-wrap:wrap">
-      <select id="s-gudang" style="flex:1;min-width:160px"><option value="">— Pilih staff YH —</option></select>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-kainMasuk" checked> Kain Masuk</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-ambilKain"> Pengambilan Kain</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-bahan"> Bahan Pendukung</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-katalog"> Atur Katalog Kain</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-gunting"> Setor Guntingan</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-ambil"> Ambil Jahitan</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-jahit"> Setor Jahitan</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-qc"> QC & Finishing</label>
-      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-keluar"> Stok Keluar</label>
-      <button class="btsm" onclick="addGudang()">+ Tambah</button>
+      <select id="s-gudang" style="flex:1;min-width:200px"><option value="">— Pilih staff YH —</option></select>
+    </div>
+    <div id="gd-baru-izin" style="margin:8px 0"></div>
+    <div>
+      <button class="btsm" onclick="addGudang()">+ Tambah petugas</button>
+    </div>
     </div>
   </div>
   <div class="card" id="kain-master-card">
@@ -3617,18 +3628,27 @@ function terapkanGudang() {
   document.querySelectorAll(".khusus-gudang-info").forEach(el => el.style.display = bolehGudang(el.dataset.izin) ? "none" : "");
   document.querySelectorAll(".nama-petugas").forEach(el => { const n = petugasTugas(el.dataset.izin).map(g => g.nama); el.textContent = n.length ? ": " + n.join(", ") : ""; });
 }
+const GRUP_IZIN = [["🧵 Kain & bahan", ["kainMasuk","ambilKain","bahan","katalog"]], ["✂️ Produksi", ["gunting","ambil","jahit","qc","keluar"]], ["📈 Lihat", ["ringkasan"]]];
+const chipIzin = (izin, onch, pre) => GRUP_IZIN.map(([lbl, ks]) => `<div class="izin-grup"><span class="izin-grup-l">${lbl}</span>${ks.filter(k => IZIN_GUDANG[k]).map(k =>
+  `<label class="izin-chip ${izin[k] ? "on" : ""}"><input type="checkbox" ${pre ? `id="${pre}${k}"` : ""} ${izin[k] ? "checked" : ""} onchange="this.parentNode.classList.toggle('on',this.checked);${onch(k)}">${IZIN_GUDANG[k]}</label>`).join("")}</div>`).join("");
 function renderGudangTags() {
   const el = document.getElementById("gudang-tags"); if (!el) return;
-  el.innerHTML = (settings.gudang || []).map((g, i) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
-      <b style="min-width:110px">${escH(g.nama)}</b>
-      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? IZIN_LAMA.includes(k) : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
-      <span class="tgd" style="cursor:pointer;color:var(--r);margin-left:auto" onclick="delGudang(${i})" title="Hapus">&#215;</span></div>`).join("") || '<span style="font-size:12px;color:var(--t2)">Belum ada — hanya Admin.</span>';
+  const izinOf = g => Object.fromEntries(Object.keys(IZIN_GUDANG).map(k => [k, !!(!g.izin ? IZIN_LAMA.includes(k) : g.izin[k])]));
+  el.innerHTML = (settings.gudang || []).map((g, i) => `<div class="gd-orang"><div class="gd-orang-h"><b style="font-size:14px">👤 ${escH(g.nama)}</b>
+      <button class="btsm" style="margin-left:auto;color:var(--r);background:transparent;border:1px solid var(--b2)" onclick="delGudang(${i})">Hapus</button></div>
+      ${chipIzin(izinOf(g), k => `ubahIzinGudang(${i},'${k}',this.checked)`)}</div>`).join("") || '<div style="font-size:12px;color:var(--t2);margin-bottom:8px">Belum ada petugas — hanya Admin yang mencatat Kain Masuk, Pengambilan Kain & Bahan.</div>';
+  const per = document.getElementById("gd-per-tugas");
+  if (per) per.innerHTML = '<div style="font-weight:700;font-size:13px;margin-bottom:6px">📋 Siapa pegang tugas apa</div><div class="gd-tugas">' + Object.entries(IZIN_GUDANG).map(([k, l]) => {
+    const n = (settings.gudang || []).filter(g => izinOf(g)[k]).map(g => escH(g.nama));
+    return `<div><b>${l}</b><br>${n.length ? n.join(", ") : IZIN_TUGAS.includes(k) ? '<span style="color:var(--warn)">semua staff (belum ditunjuk)</span>' : '<span style="color:var(--t2)">hanya Admin</span>'}</div>`; }).join("") + "</div>";
+  const baru = document.getElementById("gd-baru-izin");
+  if (baru && !baru.dataset.isi) { baru.dataset.isi = 1; baru.innerHTML = chipIzin({ kainMasuk: true }, () => "", "s-gd-"); }
 }
 async function ubahIzinGudang(i, bagian, on) {
   if (role !== "admin") return toast("Hanya Admin", "w");
   const g = settings.gudang[i]; if (!g) return;
   g.izin = g.izin || { kainMasuk: true, ambilKain: true, bahan: true };
-  g.izin[bagian] = on; await saveSettings(); terapkanGudang(); toast(g.nama + ": " + IZIN_GUDANG[bagian] + (on ? " diizinkan" : " dicabut"));
+  g.izin[bagian] = on; await saveSettings(); terapkanGudang(); renderGudangTags(); toast(g.nama + ": " + IZIN_GUDANG[bagian] + (on ? " diizinkan" : " dicabut"));
 }
 async function isiPilihanGudang() {
   const sel = document.getElementById("s-gudang"); if (!sel || role !== "admin") return;
@@ -3647,7 +3667,7 @@ async function addGudang() {
   const izin = Object.fromEntries(Object.keys(IZIN_GUDANG).map(k => [k, !!document.getElementById("s-gd-" + k)?.checked]));
   if (!Object.values(izin).some(Boolean)) return toast("Centang minimal satu bagian", "w");
   settings.gudang.push({ uid: sel.value, nama: sel.selectedOptions[0].textContent, izin });
-  await saveSettings(); renderGudangTags(); terapkanGudang(); toast("Petugas gudang ditambahkan");
+  await saveSettings(); renderGudangTags(); terapkanGudang(); sel.value = ""; toast("Petugas ditambahkan: " + settings.gudang[settings.gudang.length - 1].nama);
 }
 async function delGudang(i) {
   if (role !== "admin") return toast("Hanya Admin", "w");
