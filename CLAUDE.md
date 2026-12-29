@@ -173,3 +173,9 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 ## Warna & kontras (22 Des 2026)
 - Teks di atas latar aksen pakai variabel tema, jangan hardcode: `var(--on-a)` di atas `--a`/`--bl`, `var(--on-g)` di atas `--g`, `--gold-bg` + `--on-gold` untuk tombol peringatan, `var(--warn)` untuk oranye "menunggu". Latar kartu `var(--s)` (bukan `--s1`, tidak ada). Tombol WhatsApp `#15803d` + putih.
 - Sebelum push perubahan tampilan: jalankan pemindai kontras (Playwright, kedua tema, semua halaman; batas 3:1).
+
+## Petugas & Tugas, peran Penjahit, Order Baju (29 Des 2026)
+- `IZIN_GUDANG` kini juga `gunting`, `ambil`, `jahit`, `qc`, `keluar` (`IZIN_TUGAS`). Selama belum ada petugas di `settings.gudang` yang dicentang untuk tugas itu → semua staff boleh (perilaku lama); begitu ada → hanya petugas itu + Admin (`petugasTugas`, `bolehGudang`). Petugas lama tanpa `izin` = `IZIN_LAMA` (kainMasuk, ambilKain, bahan) saja. Kartu form tiap halaman `.khusus-gudang[data-izin]` + info `.khusus-gudang-info` (nama petugas di `.nama-petugas`); `submitGunting/Ambil/Jahit/QC/Keluar` juga mengecek.
+- Peran Portal `apps.yhk.role = 'penjahit'` → `role = 'penjahit'` di app: hanya halaman 👕 Order Baju (`go()` mengalihkan, `body.penjahit-saja` menyembunyikan menu lain), `bolehGudang` selalu false. Worker: `authYh(req, env, baca)` menolak penjahit di endpoint tulis (hanya `/yh/orders` & `/yh/token` baca=true).
+- 👕 Order Baju (`s-order`, `loadOrderBaju`/`renderOrderBaju`): order Konveksi berjalan dari Worker `/yh/orders` — sekarang ikut `designFiles` (https), `notes` & item `varian/ukuran/namaCustom/notes` (nomor HP disamarkan, tanpa harga/kontak). Gambar → `openLb`, PDF → tautan.
+- Pembatasan ini masih di sisi aplikasi; rules YH terbuka sampai `YH_SERVICE_ACCOUNT_KEY` dipasang.

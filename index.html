@@ -348,6 +348,9 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 /* Staff (bukan Admin) tidak melihat uang: upah, saldo, kasbon orang lain, harga kain */
 .staf .uang{display:none!important}
 .staf .fg:has(> .ibu){display:none!important}
+body.penjahit-saja nav .nt:not(#t-order){display:none!important}
+.ob-foto{display:flex;gap:8px;overflow-x:auto;margin:10px 0;padding-bottom:4px}
+.ob-foto img{height:150px;max-width:85vw;object-fit:cover;border-radius:8px;cursor:pointer;flex:none;border:1px solid var(--b)}
 </style>
 </head>
 <body>
@@ -398,6 +401,7 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
     <div class="nt" onclick="go('riwayat')" id="t-riwayat">📋 Riwayat</div>
     <div class="nt" onclick="go('alihtgas')" id="t-alihtgas">🔄 Alih Tugas</div>
     <div class="nt" onclick="go('lacak')" id="t-lacak">🧭 Lacak Order</div>
+    <div class="nt" onclick="go('order')" id="t-order">👕 Order Baju</div>
     <div class="nt" onclick="go('progress')" id="t-progress">📌 Progress</div>
     <div class="nt" onclick="go('kasbon')" id="t-kasbon">💰 Kasbon</div>
     <div class="nt" onclick="go('bayar')" id="t-bayar">💸 Pembayaran</div>
@@ -560,7 +564,8 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <!-- SETOR GUNTINGAN -->
 <div class="sec" id="s-gunting">
   <div class="ph"><div class="pt">✂️ Setor Guntingan</div><div class="ps">Tim cutting menyerahkan hasil guntingan</div></div>
-  <div class="card">
+  <div class="card khusus-gudang-info" data-izin="gunting" style="display:none;font-size:12px;color:var(--t2)">🔒 <b>Setor Guntingan</b> hanya dicatat oleh <b>Admin</b> atau petugas yang ditunjuk<span class="nama-petugas" data-izin="gunting"></span> — supaya tiap catatan jelas penanggung jawabnya. Riwayat & stok tetap bisa dilihat.</div>
+  <div class="card khusus-gudang" data-izin="gunting">
     <div class="g2" style="margin-bottom:10px">
       <div class="fg"><label>Tanggal</label><input type="date" id="g-tgl"></div>
       <div class="fg"><label>Operator</label><select id="g-op" onchange="loadGuntingPending()"><option value="">— Pilih —</option></select></div>
@@ -596,7 +601,8 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <!-- AMBIL JAHITAN -->
 <div class="sec" id="s-ambil">
   <div class="ph"><div class="pt">📦 Ambil Jahitan</div><div class="ps">Penjahit mengambil bahan untuk dikerjakan</div></div>
-  <div class="card">
+  <div class="card khusus-gudang-info" data-izin="ambil" style="display:none;font-size:12px;color:var(--t2)">🔒 <b>Ambil Jahitan</b> hanya dicatat oleh <b>Admin</b> atau petugas yang ditunjuk<span class="nama-petugas" data-izin="ambil"></span> — supaya tiap catatan jelas penanggung jawabnya. Riwayat & stok tetap bisa dilihat.</div>
+  <div class="card khusus-gudang" data-izin="ambil">
     <div class="g2" style="margin-bottom:10px">
       <div class="fg"><label>Tanggal</label><input type="date" id="a-tgl"></div>
       <div class="fg"><label>Penjahit</label><select id="a-pjt"><option value="">— Pilih —</option></select></div>
@@ -629,7 +635,8 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <!-- SETOR JAHITAN -->
 <div class="sec" id="s-jahit">
   <div class="ph"><div class="pt">🪡 Setor Jahitan</div><div class="ps">Penjahit menyerahkan hasil jahitan</div></div>
-  <div class="card">
+  <div class="card khusus-gudang-info" data-izin="jahit" style="display:none;font-size:12px;color:var(--t2)">🔒 <b>Setor Jahitan</b> hanya dicatat oleh <b>Admin</b> atau petugas yang ditunjuk<span class="nama-petugas" data-izin="jahit"></span> — supaya tiap catatan jelas penanggung jawabnya. Riwayat & stok tetap bisa dilihat.</div>
+  <div class="card khusus-gudang" data-izin="jahit">
     <div class="g2" style="margin-bottom:10px">
       <div class="fg"><label>Tanggal</label><input type="date" id="j-tgl"></div>
       <div class="fg"><label>Penjahit</label><select id="j-pjt" onchange="loadPilihJahit()"><option value="">— Pilih —</option></select></div>
@@ -664,7 +671,8 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
   <div id="qc-tunggu"></div>
   <div id="qc-retur"></div>
   <div id="qc-hanya-admin" style="display:none;margin-bottom:12px;padding:10px 12px;border-radius:10px;background:rgba(234,88,12,.08);border:1px solid rgba(234,88,12,.35);font-size:12px">🔒 <b>Hasil QC dari staff menunggu persetujuan Admin.</b> Stok barang jadi baru bertambah setelah Admin menekan ✓ Setujui (stok di tangan penjahit juga baru berkurang saat itu).</div>
-  <div class="card">
+  <div class="card khusus-gudang-info" data-izin="qc" style="display:none;font-size:12px;color:var(--t2)">🔒 <b>QC & Finishing</b> hanya dicatat oleh <b>Admin</b> atau petugas yang ditunjuk<span class="nama-petugas" data-izin="qc"></span> — supaya tiap catatan jelas penanggung jawabnya. Riwayat & stok tetap bisa dilihat.</div>
+  <div class="card khusus-gudang" data-izin="qc">
     <div class="g2" style="margin-bottom:12px">
       <div class="fg"><label>Tanggal</label><input type="date" id="qc-tgl"></div>
       <div class="fg"><label>Penjahit (sumber)</label><select id="qc-pjt" onchange="loadQCPending()"><option value="">— Pilih —</option></select></div>
@@ -758,7 +766,8 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
 <!-- STOK KELUAR -->
 <div class="sec" id="s-keluar">
   <div class="ph"><div class="pt">🚚 Pengeluaran Stok</div><div class="ps">Catat barang keluar — stok otomatis berkurang</div></div>
-  <div class="card">
+  <div class="card khusus-gudang-info" data-izin="keluar" style="display:none;font-size:12px;color:var(--t2)">🔒 <b>Stok Keluar</b> hanya dicatat oleh <b>Admin</b> atau petugas yang ditunjuk<span class="nama-petugas" data-izin="keluar"></span> — supaya tiap catatan jelas penanggung jawabnya. Riwayat & stok tetap bisa dilihat.</div>
+  <div class="card khusus-gudang" data-izin="keluar">
     <div class="g2" style="margin-bottom:10px">
       <div class="fg"><label>Tanggal</label><input type="date" id="ke-tgl"></div>
       <div class="fg"><label>Tujuan / Customer</label><input type="text" id="ke-tujuan" placeholder="Nama customer..."></div>
@@ -895,19 +904,31 @@ body.light [style*="background:var(--gold)"]{background:#fef3c7!important;color:
   <div id="by-list"></div>
 </div>
 
+<!-- ORDER BAJU (semua akun, termasuk penjahit) -->
+<div class="sec" id="s-order">
+  <div class="ph"><div class="pt">👕 Order Baju</div><div class="ps">Order Konveksi yang sedang berjalan — gambar desain, item, ukuran & catatan</div></div>
+  <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap"><input type="search" id="ob-cari" placeholder="Cari no. order / nama / item…" oninput="renderOrderBaju()" style="flex:1;min-width:180px"><button class="btsm" onclick="loadOrderBaju(true)">🔄 Muat ulang</button></div></div>
+  <div id="ob-list"></div>
+</div>
+
 <!-- SETTING -->
 <div class="sec" id="s-setting">
   <div class="ph"><div class="pt">⚙️ Pengaturan</div><div class="ps">Konveksi, penjahit, item & pengguna</div></div>
   <div class="card hanya-admin" style="display:none">
-    <div class="ct">🏬 Petugas Gudang & CS — izin mencatat Kain Masuk, Pengambilan Kain, Bahan Pendukung & mengatur Katalog Kain</div>
-    <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Selain Admin, hanya orang di daftar ini yang bisa mencatat — sesuai bagian yang dicentang. Jangan beri izin Pengambilan Kain ke penggunting.</div>
+    <div class="ct">🏬 Petugas & Tugas — siapa yang mencatat apa</div>
+    <div style="font-size:12px;color:var(--t2);margin-bottom:8px">Selain Admin, hanya orang yang dicentang yang bisa mencatat bagian itu — jadi tiap catatan jelas penanggung jawabnya. <b>Setor Guntingan, Ambil Jahitan, Setor Jahitan, QC & Stok Keluar</b>: selama belum ada satu orang pun yang dicentang, semua staff masih bisa mencatat (seperti sekarang); begitu ada yang dicentang, hanya dia. Saran: yang mencatat Kain Masuk ≠ Pengambilan Kain, yang mencatat Setor Jahitan ≠ QC, penjahit/penggunting tidak mencatat setorannya sendiri. Akun penjahit yang hanya perlu melihat order & gambar: atur di Portal → Manajemen User → peran <b>Penjahit</b>.</div>
     <div class="tglist" id="gudang-tags"></div>
-    <div style="display:flex;gap:7px">
+    <div style="display:flex;gap:7px;flex-wrap:wrap">
       <select id="s-gudang" style="flex:1;min-width:160px"><option value="">— Pilih staff YH —</option></select>
       <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-kainMasuk" checked> Kain Masuk</label>
       <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-ambilKain"> Pengambilan Kain</label>
       <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-bahan"> Bahan Pendukung</label>
       <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-katalog"> Atur Katalog Kain</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-gunting"> Setor Guntingan</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-ambil"> Ambil Jahitan</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-jahit"> Setor Jahitan</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-qc"> QC & Finishing</label>
+      <label style="display:flex;gap:4px;align-items:center;font-size:12px"><input type="checkbox" id="s-gd-keluar"> Stok Keluar</label>
       <button class="btsm" onclick="addGudang()">+ Tambah</button>
     </div>
   </div>
@@ -1431,7 +1452,7 @@ auth.onAuthStateChanged(async user => {
         document.body.innerHTML = `<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;background:#f9fafb;font-family:sans-serif;text-align:center;padding:24px;"><div style="font-size:44px;">🚫</div><div style="font-size:18px;font-weight:700;color:#034543;">Akses Tidak Diizinkan</div><div style="color:#6b7280;max-width:320px;">Akun ini tidak memiliki akses ke Sistem Penjahit Young Harmonis.</div><a href="https://adhiitmuh.github.io/harmoni-indonesia/" style="margin-top:8px;color:#034543;font-weight:600;text-decoration:none;">← Kembali ke Portal</a></div>`;
         return;
       }
-      role = appAccess.role === 'admin' ? 'admin' : 'staff';
+      role = appAccess.role === 'admin' ? 'admin' : appAccess.role === 'penjahit' ? 'penjahit' : 'staff';   // penjahit = hanya lihat Order Baju
     }
     unama = userDoc?.nama || user.email;
   } else {
@@ -1510,13 +1531,13 @@ function applyRole() {
   const gate   = document.getElementById("login-gate");
   const sbar   = document.getElementById("sidebar");
   const mc     = document.getElementById("main-col");
-  const loggedIn = role === "admin" || role === "staff";
+  const loggedIn = role === "admin" || role === "staff" || role === "penjahit";
 
   if (role === "admin") {
     pill.textContent = "⚡ Admin"; pill.className = "rp rpa";
     btn.textContent = "🚪 Logout"; btn.onclick = doLogout;
-  } else if (role === "staff") {
-    pill.textContent = "👷 " + (unama || "Staff"); pill.className = "rp rps";
+  } else if (role === "staff" || role === "penjahit") {
+    pill.textContent = (role === "penjahit" ? "🪡 " : "👷 ") + (unama || "Staff"); pill.className = "rp rps";
     btn.textContent = "🚪 Logout"; btn.onclick = doLogout;
   } else {
     pill.textContent = "👤 Tamu"; pill.className = "rp rpg";
@@ -1534,7 +1555,8 @@ function applyRole() {
   const bfc = document.getElementById("backfill-card");
   if (bfc) bfc.style.display = isAdmin ? "block" : "none";
   document.querySelectorAll(".hanya-admin").forEach(el => { el.style.display = isAdmin ? "" : "none"; });
-  document.body.classList.toggle("staf", !isAdmin);   // sembunyikan uang (.uang) & isian upah untuk staff
+  document.body.classList.toggle("staf", !isAdmin);
+  document.body.classList.toggle("penjahit-saja", role === "penjahit");   // penjahit: hanya menu Order Baju   // sembunyikan uang (.uang) & isian upah untuk staff
   const gmIn = document.getElementById("g-meter"); if (gmIn) gmIn.readOnly = !isAdmin;
   const kuL = document.getElementById("km-usul-link"); if (kuL) kuL.textContent = isAdmin ? "+ Tambah nama kain baru" : "+ Kain belum ada? Usulkan nama kain baru";
   if (typeof settings !== "undefined" && settings) terapkanGudang();   // penggunting tidak bisa mengisi meter sendiri
@@ -1771,8 +1793,9 @@ async function delItem(i) {
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────────────────────
-const VALID_PAGES = ["kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
+const VALID_PAGES = ["order","kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
 function go(name) {
+  if (role === "penjahit") name = "order";   // akun penjahit hanya melihat order & gambar desain
   // Pengaturan (daftar item & upah, penjahit, petugas gudang) dan Dashboard Modal hanya untuk Admin
   if ((name === "setting" || name === "modal") && role !== "admin") name = "kain-masuk";
   if (name === "ringkasan" && !bolehRingkasan()) name = "kain-masuk";   // Ringkasan = upah & saldo semua orang → Admin / petugas berizin
@@ -1793,6 +1816,7 @@ function go(name) {
   if (name==="kain-masuk") { loadKainList(); loadKainMasukHist(); loadStokKain(); loadKainUsulan(); loadOpname(); const l = document.getElementById("km-lama-link"); if (l) l.style.display = role === "admin" ? "" : "none"; kmTampilPilihan() }
   if (name==="kain-ambil") { loadKainList(); loadKainAmbilHist(); loadStokKain(); isiDaftarItem(); }
   if (name==="katalog")    loadKatalog();
+  if (name==="order")      loadOrderBaju();
   if (["kain-masuk","kain-ambil","bahan","gunting","ambil","jahit","qc"].includes(name)) isiPilihanOrder();
   if (name==="bahan")      loadBahan();
   if (name==="gunting")    loadGuntingPending();
@@ -1829,7 +1853,7 @@ async function loadAll() {
   const { pg: initHash, p: initP } = bacaHash();
   go(VALID_PAGES.includes(initHash) ? initHash : "kain-masuk");
   jalankanLink(initP);
-  setTimeout(checkBackupReminder, 3000);
+  if (role !== "penjahit") setTimeout(checkBackupReminder, 3000);
 }
 
 // ── FORM BLOCKS ───────────────────────────────────────────────────────────────
@@ -2110,6 +2134,7 @@ document.addEventListener("keydown", e => {
 
 // ── SUBMIT JAHIT ──────────────────────────────────────────────────────────────
 async function submitJahit() {
+  if (!bolehGudang("jahit")) return toast("Setor jahitan hanya dicatat Admin / petugas yang ditunjuk", "w");
   const tgl=document.getElementById("j-tgl").value, pj=document.getElementById("j-pjt").value;
   if(!tgl||!pj) return toast("Tanggal & penjahit wajib!");
   const it=colJ(); if(!it.length) return toast("Minimal 1 item dengan qty!");
@@ -2559,6 +2584,33 @@ async function muatOrderCO(paksa) {
     _ordersCO = d.orders || []; _ordersCOAt = Date.now();
   } catch (e) { console.warn("Order Custom Order tidak termuat:", e); }
   return _ordersCO;
+}
+// ── ORDER BAJU: daftar order Konveksi dari Custom Order (lewat Worker) + gambar desain. Dibuka semua akun YH, termasuk peran penjahit ──
+async function loadOrderBaju(paksa) {
+  const el = document.getElementById("ob-list"); if (!el) return;
+  if (paksa || !_ordersCO.length) el.innerHTML = '<div class="card" style="font-size:13px;color:var(--t2)">⏳ Memuat order…</div>';
+  await muatOrderCO(paksa); renderOrderBaju();
+}
+function renderOrderBaju() {
+  const el = document.getElementById("ob-list"); if (!el) return;
+  const q = (document.getElementById("ob-cari")?.value || "").trim().toLowerCase();
+  const L = _ordersCO.filter(o => !q || [o.orderNumber, o.customerName, ...(o.items || []).map(i => (i.name || "") + " " + (i.varian || ""))].join(" ").toLowerCase().includes(q));
+  if (!L.length) { el.innerHTML = `<div class="card" style="font-size:13px;color:var(--t2)">${_ordersCO.length ? "Tidak ada order yang cocok." : "Belum ada order Konveksi berjalan (atau gagal dimuat — tekan 🔄 Muat ulang)."}</div>`; return; }
+  const tgl = d => d ? new Date(d + "T00:00:00").toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" }) : "-";
+  const teks = v => Array.isArray(v) ? v.map(x => typeof x === "object" ? Object.values(x || {}).join(" ") : x).join(", ") : typeof v === "object" && v ? Object.entries(v).filter(([, n]) => n !== "" && n != null && n !== 0).map(([k, n]) => k + " " + n).join(" · ") : String(v || "");
+  el.innerHTML = L.map(o => {
+    const f = (o.designFiles || []).filter(u => /^https:\/\//.test(String(u)));
+    const pdf = f.filter(u => /\.pdf(\?|$)/i.test(u)), foto = f.filter(u => !pdf.includes(u));
+    const ukuran = o.sizeBreakdown && !(o.items || []).some(i => i.ukuran) ? teks(o.sizeBreakdown) : "";   // tidak dobel bila ukuran sudah per item
+    return `<div class="card">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline"><div style="font-size:14px"><b>${escH(o.orderNumber || "-")}</b> · ${escH(o.customerName || "")}</div><div style="font-size:12px;color:var(--t2)">Target ${tgl(o.dueDate)} · ${o.totalQty || 0} pcs${o.progressPercentage ? " · " + o.progressPercentage + "%" : ""}</div></div>
+      ${foto.length ? `<div class="ob-foto">${foto.map((u, i) => `<img src="${escH(u)}" loading="lazy" alt="Desain ${i + 1}" onclick="openLb(${escH(JSON.stringify(foto))},${i})">`).join("")}</div>` : `<div style="font-size:12px;color:var(--t2);margin:8px 0">Belum ada gambar desain di order ini.</div>`}
+      ${pdf.length ? `<div style="margin-bottom:6px">${pdf.map((u, i) => `<a href="${escH(u)}" target="_blank" rel="noopener" class="tag">📄 File desain ${i + 1}</a>`).join(" ")}</div>` : ""}
+      <div style="font-size:13px;display:grid;gap:4px">${(o.items || []).map(i => `<div>• <b>${escH(i.name)}</b>${i.varian ? " — " + escH(i.varian) : ""} · ${i.qty} pcs${i.ukuran ? `<div style="font-size:12px;color:var(--t2);margin-left:12px">Ukuran: ${escH(teks(i.ukuran))}</div>` : ""}${i.namaCustom ? `<div style="font-size:12px;color:var(--t2);margin-left:12px">Nama: ${escH(teks(i.namaCustom))}</div>` : ""}${i.notes ? `<div style="font-size:12px;color:var(--t2);margin-left:12px">📝 ${escH(i.notes)}</div>` : ""}</div>`).join("")}</div>
+      ${ukuran ? `<div style="font-size:12px;margin-top:8px"><b>Ukuran:</b> ${escH(ukuran)}</div>` : ""}
+      ${o.notes ? `<div style="font-size:12px;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px solid var(--b)"><b>Catatan order:</b> ${escH(o.notes)}</div>` : ""}
+    </div>`;
+  }).join("");
 }
 async function isiPilihanOrder() {
   const list = await muatOrderCO();
@@ -3483,24 +3535,30 @@ async function jalankanLink(p) {
 window.addEventListener("hashchange", () => { const { p } = bacaHash(); if (p.isi) jalankanLink(p) })
 // ── PETUGAS GUDANG: hanya Admin & petugas gudang yang mencatat kain masuk / pengambilan kain ──
 // Izin per bagian: kainMasuk, ambilKain, bahan. Data lama tanpa izin = semua bagian.
-const IZIN_GUDANG = { kainMasuk: "Kain Masuk", ambilKain: "Pengambilan Kain", bahan: "Bahan Pendukung", katalog: "Atur Katalog Kain", ringkasan: "Lihat Ringkasan (upah & saldo)" };
+const IZIN_GUDANG = { kainMasuk: "Kain Masuk", ambilKain: "Pengambilan Kain", bahan: "Bahan Pendukung", katalog: "Atur Katalog Kain", ringkasan: "Lihat Ringkasan (upah & saldo)",
+  gunting: "Setor Guntingan", ambil: "Ambil Jahitan", jahit: "Setor Jahitan", qc: "QC & Finishing", keluar: "Stok Keluar" };
+const IZIN_LAMA = ["kainMasuk", "ambilKain", "bahan"];             // petugas lama tanpa daftar izin = bagian ini saja
+const IZIN_TUGAS = ["gunting", "ambil", "jahit", "qc", "keluar"];   // selama belum ada petugas yang dicentang → semua staff boleh (seperti dulu)
+const petugasTugas = bagian => (settings.gudang || []).filter(x => x.izin?.[bagian] === true);
 const bolehGudang = (bagian) => {
   if (role === "admin") return true;
+  if (role !== "staff") return false;
+  if (IZIN_TUGAS.includes(bagian) && !petugasTugas(bagian).length) return true;
   const g = (settings.gudang || []).find(x => x.uid && x.uid === uid); if (!g) return false;
-  // Data lama tanpa izin = semua bagian lama; izin katalog harus dicentang khusus
-  return !bagian || (!g.izin ? !["katalog", "ringkasan"].includes(bagian) : g.izin[bagian] === true);
+  return !bagian || (!g.izin ? IZIN_LAMA.includes(bagian) : g.izin[bagian] === true);
 };
 // Ringkasan (upah, kasbon, saldo semua orang): Admin + petugas yang dicentang Owner di Pengaturan → Petugas Gudang
 const bolehRingkasan = () => role === "admin" || bolehGudang("ringkasan");
 function terapkanGudang() {
   document.querySelectorAll(".khusus-gudang").forEach(el => el.style.display = bolehGudang(el.dataset.izin) ? "" : "none");
   document.querySelectorAll(".khusus-gudang-info").forEach(el => el.style.display = bolehGudang(el.dataset.izin) ? "none" : "");
+  document.querySelectorAll(".nama-petugas").forEach(el => { const n = petugasTugas(el.dataset.izin).map(g => g.nama); el.textContent = n.length ? ": " + n.join(", ") : ""; });
 }
 function renderGudangTags() {
   const el = document.getElementById("gudang-tags"); if (!el) return;
   el.innerHTML = (settings.gudang || []).map((g, i) => `<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--b);font-size:12px">
       <b style="min-width:110px">${escH(g.nama)}</b>
-      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? !["katalog", "ringkasan"].includes(k) : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
+      ${Object.entries(IZIN_GUDANG).map(([k, l]) => `<label style="display:flex;gap:4px;align-items:center;cursor:pointer"><input type="checkbox" ${(!g.izin ? IZIN_LAMA.includes(k) : g.izin[k]) ? "checked" : ""} onchange="ubahIzinGudang(${i},'${escH(k)}',this.checked)"> ${l}</label>`).join("")}
       <span class="tgd" style="cursor:pointer;color:var(--r);margin-left:auto" onclick="delGudang(${i})" title="Hapus">&#215;</span></div>`).join("") || '<span style="font-size:12px;color:var(--t2)">Belum ada — hanya Admin.</span>';
 }
 async function ubahIzinGudang(i, bagian, on) {
@@ -3624,6 +3682,7 @@ async function hitungBiayaBahan(orderId, tr) {
 }
 // ── SUBMIT GUNTING ────────────────────────────────────────────────────────────
 async function submitGunting() {
+  if (!bolehGudang("gunting")) return toast("Setor guntingan hanya dicatat Admin / petugas yang ditunjuk", "w");
   const tgl=document.getElementById("g-tgl").value, op=document.getElementById("g-op").value;
   if(!tgl||!op) return toast("Tanggal & operator wajib!");
   const it=colG(); if(!it.length) return toast("Minimal 1 item!");
@@ -3679,6 +3738,7 @@ async function submitGunting() {
 
 // ── SUBMIT AMBIL ──────────────────────────────────────────────────────────────
 async function submitAmbil() {
+  if (!bolehGudang("ambil")) return toast("Ambil jahitan hanya dicatat Admin / petugas yang ditunjuk", "w");
   const tgl=document.getElementById("a-tgl").value, pj=document.getElementById("a-pjt").value;
   if(!tgl||!pj) return toast("Tanggal & penjahit wajib!");
   const it=colA(); if(!it.length) return toast("Minimal 1 item!");
@@ -3916,6 +3976,7 @@ async function putusQC(id, setuju) {
   await loadQCTunggu(); await loadQCHist()
 }
 async function submitQC() {
+  if (!bolehGudang("qc")) return toast("QC hanya dicatat Admin / petugas yang ditunjuk", "w");
   const pj  = document.getElementById("qc-pjt").value;
   const tgl = document.getElementById("qc-tgl").value;
   const op  = document.getElementById("qc-op").value.trim();
@@ -3974,6 +4035,7 @@ async function submitQC() {
 
 // ── KELUAR ───────────────────────────────────────────────────────────────────
 async function submitKeluar() {
+  if (!bolehGudang("keluar")) return toast("Stok keluar hanya dicatat Admin / petugas yang ditunjuk", "w");
   const tgl    = document.getElementById("ke-tgl").value;
   const tujuan = document.getElementById("ke-tujuan").value.trim();
   const ord    = document.getElementById("ke-ord").value.trim();
