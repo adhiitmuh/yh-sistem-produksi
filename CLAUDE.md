@@ -179,3 +179,8 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - Peran Portal `apps.yhk.role = 'penjahit'` → `role = 'penjahit'` di app: hanya halaman 👕 Order Baju (`go()` mengalihkan, `body.penjahit-saja` menyembunyikan menu lain), `bolehGudang` selalu false. Worker: `authYh(req, env, baca)` menolak penjahit di endpoint tulis (hanya `/yh/orders` & `/yh/token` baca=true).
 - 👕 Order Baju (`s-order`, `loadOrderBaju`/`renderOrderBaju`): order Konveksi berjalan dari Worker `/yh/orders` — sekarang ikut `designFiles` (https), `notes` & item `varian/ukuran/namaCustom/notes` (nomor HP disamarkan, tanpa harga/kontak). Gambar → `openLb`, PDF → tautan.
 - Pembatasan ini masih di sisi aplikasi; rules YH terbuka sampai `YH_SERVICE_ACCOUNT_KEY` dipasang.
+
+## 🕵️ Audit — kerja tanpa order (khusus Owner)
+Menu `#audit` (`.hanya-owner`, `go()` mengalihkan non-Owner). `loadAudit()` membaca `kain_ambil`, `transaksi` (gunting/ambil/jahit) & `keluar` dalam rentang tanggal:
+catatan tanpa `orderId` (tanda "Untuk stok" bila `order==='STOK'`, selain itu "Tanpa order"), Stok Keluar manual (bukan `sumber:'custom-order'`/`co_*`),
+dirangkum per pencatat (`createdByNama`) & per orang; plus order CO berjalan yang guntingan/setor jahitnya > `totalQty`×1,05. Ekspor Excel `auditExcel()`. Hanya membaca.

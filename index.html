@@ -407,6 +407,7 @@ body.penjahit-saja nav .nt:not(#t-order){display:none!important}
     <div class="nt" onclick="go('bayar')" id="t-bayar">💸 Pembayaran</div>
     <div class="nt hanya-admin" onclick="go('setting')" id="t-setting" style="display:none">⚙️ Pengaturan</div>
     <div class="nt" onclick="go('modal')" id="t-modal" style="display:none">💰 Dashboard Modal</div>
+    <div class="nt hanya-owner" onclick="go('audit')" id="t-audit" style="display:none">🕵️ Audit</div>
   </nav>
   <div class="sb-foot">
     <div class="hd" id="hdrDate"></div>
@@ -902,6 +903,18 @@ body.penjahit-saja nav .nt:not(#t-order){display:none!important}
     <div id="by-pending-list"></div>
   </div>
   <div id="by-list"></div>
+</div>
+
+<!-- AUDIT (khusus Owner): kerja tanpa order -->
+<div class="sec" id="s-audit">
+  <div class="ph"><div class="pt">🕵️ Audit — kerja tanpa order</div><div class="ps">Khusus Owner. Kain, guntingan, jahitan & barang keluar yang tidak terhubung ke order Custom Order — tempat jejak pekerjaan di luar sistem biasanya terlihat</div></div>
+  <div class="card"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <div class="fg" style="margin:0"><label>Dari</label><input type="date" id="au-dari"></div>
+    <div class="fg" style="margin:0"><label>Sampai</label><input type="date" id="au-sampai"></div>
+    <button class="btsm" onclick="loadAudit()">🔍 Tampilkan</button><button class="btsm" onclick="auditExcel()">⬇ Excel</button>
+  </div>
+  <div style="font-size:12px;color:var(--t2);margin-top:8px">"Untuk stok" bisa wajar bila Bapak memang memproduksi stok — cocokkan dengan stok jadi & Stok Keluar. Yang paling perlu dicek: <b>tanpa order sama sekali</b>, <b>keluar manual</b>, dan <b>produksi melebihi pesanan</b> (kelebihan bisa dijual di luar).</div></div>
+  <div id="au-isi"></div>
 </div>
 
 <!-- ORDER BAJU (semua akun, termasuk penjahit) -->
@@ -1555,6 +1568,7 @@ function applyRole() {
   const bfc = document.getElementById("backfill-card");
   if (bfc) bfc.style.display = isAdmin ? "block" : "none";
   document.querySelectorAll(".hanya-admin").forEach(el => { el.style.display = isAdmin ? "" : "none"; });
+  document.querySelectorAll(".hanya-owner").forEach(el => { el.style.display = isOwner ? "" : "none"; });   // Audit: khusus Owner (Pak Adi)
   document.body.classList.toggle("staf", !isAdmin);
   document.body.classList.toggle("penjahit-saja", role === "penjahit");   // penjahit: hanya menu Order Baju   // sembunyikan uang (.uang) & isian upah untuk staff
   const gmIn = document.getElementById("g-meter"); if (gmIn) gmIn.readOnly = !isAdmin;
@@ -1793,9 +1807,10 @@ async function delItem(i) {
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────────────────────
-const VALID_PAGES = ["order","kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
+const VALID_PAGES = ["audit","order","kain-masuk","kain-ambil","katalog","bahan","gunting","ambil","jahit","qc","stok","keluar","ringkasan","riwayat","alihtgas","lacak","progress","kasbon","bayar","setting","modal"];
 function go(name) {
   if (role === "penjahit") name = "order";   // akun penjahit hanya melihat order & gambar desain
+  if (name === "audit" && !isOwner) name = "kain-masuk";   // audit kerja tanpa order: khusus Owner
   // Pengaturan (daftar item & upah, penjahit, petugas gudang) dan Dashboard Modal hanya untuk Admin
   if ((name === "setting" || name === "modal") && role !== "admin") name = "kain-masuk";
   if (name === "ringkasan" && !bolehRingkasan()) name = "kain-masuk";   // Ringkasan = upah & saldo semua orang → Admin / petugas berizin
@@ -1817,6 +1832,7 @@ function go(name) {
   if (name==="kain-ambil") { loadKainList(); loadKainAmbilHist(); loadStokKain(); isiDaftarItem(); }
   if (name==="katalog")    loadKatalog();
   if (name==="order")      loadOrderBaju();
+  if (name==="audit")      { const a = document.getElementById("au-dari"); if (a && !a.value) { const t = new Date(); document.getElementById("au-sampai").value = td(); t.setDate(t.getDate() - 30); a.value = t.toISOString().slice(0, 10); } loadAudit(); }
   if (["kain-masuk","kain-ambil","bahan","gunting","ambil","jahit","qc"].includes(name)) isiPilihanOrder();
   if (name==="bahan")      loadBahan();
   if (name==="gunting")    loadGuntingPending();
@@ -2584,6 +2600,53 @@ async function muatOrderCO(paksa) {
     _ordersCO = d.orders || []; _ordersCOAt = Date.now();
   } catch (e) { console.warn("Order Custom Order tidak termuat:", e); }
   return _ordersCO;
+}
+// ── AUDIT KHUSUS OWNER: kerja tanpa order Custom Order (jejak pekerjaan di luar sistem) ──
+let _audit = null;
+const auPcs = d => +d.totalPcs || (d.items || []).reduce((t, i) => t + (i.ukuran && typeof i.ukuran === "object" ? Object.values(i.ukuran).reduce((a, n) => a + (+n || 0), 0) : (+(i.pcs || i.qty || i.jumlah) || 0)), 0);
+const auItems = items => (items || []).map(i => (i.nama || i) + (i.ukuran && typeof i.ukuran !== "object" ? " " + i.ukuran : "")).filter(Boolean).slice(0, 4).join(", ") + ((items || []).length > 4 ? " …" : "");
+async function loadAudit() {
+  const el = document.getElementById("au-isi"); if (!el || !isOwner) return;
+  const dari = document.getElementById("au-dari").value || "0000", sampai = document.getElementById("au-sampai").value || "9999";
+  el.innerHTML = '<div class="card" style="font-size:13px;color:var(--t2)">⏳ Menghitung…</div>';
+  const [ka, tr, kl] = await Promise.all([fsAll("kain_ambil"), fsAll("transaksi"), fsAll("keluar"), muatOrderCO(true)]);
+  const dlm = d => (d.tanggal || "") >= dari && (d.tanggal || "") <= sampai, oleh = d => d.createdByNama || "(tidak tercatat)";
+  const baris = [];
+  ka.filter(d => dlm(d) && !d.orderId).forEach(d => baris.push({ jenis: "Pengambilan kain", tgl: d.tanggal, orang: d.operator || "-", pencatat: oleh(d),
+    tanda: d.order === "STOK" ? "Untuk stok" : "Tanpa order", ket: `${d.kain || ""} · ${d.item || ""}`, pcs: (d.rows || []).reduce((t, r) => t + (+r.pcs || 0), 0), meter: +d.totalMeter || 0 }));
+  const JN = { gunting: "Setor guntingan", ambil: "Ambil jahitan", jahit: "Setor jahitan" };
+  tr.filter(d => dlm(d) && JN[d.type] && !d.orderId).forEach(d => baris.push({ jenis: JN[d.type], tgl: d.tanggal, orang: d.orang || "-", pencatat: oleh(d),
+    tanda: d.order === "STOK" ? "Untuk stok" : "Tanpa order", ket: auItems(d.items), pcs: auPcs(d), meter: 0 }));
+  kl.filter(d => dlm(d) && d.sumber !== "custom-order" && !/^co_/.test(String(d._id || ""))).forEach(d => baris.push({ jenis: "Stok keluar manual", tgl: d.tanggal, orang: d.tujuan || "-", pencatat: oleh(d),
+    tanda: d.order ? "Keluar manual (No. " + d.order + ")" : "Keluar manual tanpa no.", ket: auItems(d.items), pcs: auPcs(d), meter: 0 }));
+  baris.sort((a, b) => (b.tgl || "").localeCompare(a.tgl || ""));
+  // Produksi melebihi pesanan (order berjalan): guntingan / setor jahitan > qty order + 5%
+  const lebih = _ordersCO.filter(o => o.totalQty > 0).map(o => {
+    const t = k => tr.filter(d => d.type === k && d.orderId === o.id).reduce((s, d) => s + auPcs(d), 0);
+    return { o, gunting: t("gunting"), jahit: t("jahit") };
+  }).filter(x => Math.max(x.gunting, x.jahit) > x.o.totalQty * 1.05);
+  _audit = { baris, lebih, dari, sampai };
+  const kelompok = kunci => { const m = {}; baris.forEach(b => { const k = b[kunci]; const g = m[k] = m[k] || { n: 0, pcs: 0, meter: 0, tanpa: 0 }; g.n++; g.pcs += b.pcs; g.meter += b.meter; if (b.tanda !== "Untuk stok") g.tanpa++; }); return Object.entries(m).sort((a, b) => b[1].tanpa - a[1].tanpa || b[1].pcs - a[1].pcs); };
+  const tabel = (judul, kolom, rows) => `<div class="card"><div class="ct">${judul}</div>${rows.length ? `<div style="overflow-x:auto"><table class="tbl" style="width:100%;font-size:12px;border-collapse:collapse"><tr>${kolom.map(k => `<th style="text-align:left;padding:6px;border-bottom:1px solid var(--b)">${k}</th>`).join("")}</tr>${rows.join("")}</table></div>` : '<div style="font-size:12px;color:var(--t2)">Tidak ada.</div>'}</div>`;
+  const td_ = (v, kuat) => `<td style="padding:6px;border-bottom:1px solid var(--b);${kuat ? "font-weight:700;color:var(--r)" : ""}">${v}</td>`;
+  const ringkas = k => kelompok(k).map(([n, g]) => `<tr>${td_(escH(n))}${td_(g.n)}${td_(g.tanpa, g.tanpa > 0)}${td_(g.pcs)}${td_(g.meter ? g.meter.toFixed(1) + " m" : "-")}</tr>`);
+  const tTanpa = baris.filter(b => b.tanda !== "Untuk stok").length;
+  el.innerHTML = `<div class="card" style="display:flex;gap:18px;flex-wrap:wrap;font-size:13px">
+      <div><div style="color:var(--t2);font-size:11px">Catatan tanpa order customer</div><b style="font-size:20px">${baris.length}</b></div>
+      <div><div style="color:var(--t2);font-size:11px">Tanpa order sama sekali / keluar manual</div><b style="font-size:20px;color:${tTanpa ? "var(--r)" : "inherit"}">${tTanpa}</b></div>
+      <div><div style="color:var(--t2);font-size:11px">Kain diambil tanpa order</div><b style="font-size:20px">${baris.reduce((t, b) => t + b.meter, 0).toFixed(1)} m</b></div>
+      <div><div style="color:var(--t2);font-size:11px">Order berjalan yang produksinya melebihi pesanan</div><b style="font-size:20px;color:${lebih.length ? "var(--r)" : "inherit"}">${lebih.length}</b></div></div>
+    ${tabel("👤 Per pencatat (siapa yang menginput)", ["Pencatat", "Catatan", "Tanpa order / manual", "Pcs", "Kain"], ringkas("pencatat"))}
+    ${tabel("🪡 Per penjahit / operator / penerima", ["Nama", "Catatan", "Tanpa order / manual", "Pcs", "Kain"], ringkas("orang"))}
+    ${tabel("⚠️ Produksi melebihi pesanan (order berjalan)", ["Order", "Pesanan", "Digunting", "Disetor jahit"], lebih.map(x => `<tr>${td_(escH(x.o.orderNumber) + " · " + escH(x.o.customerName))}${td_(x.o.totalQty)}${td_(x.gunting, x.gunting > x.o.totalQty * 1.05)}${td_(x.jahit, x.jahit > x.o.totalQty * 1.05)}</tr>`))}
+    ${tabel("📋 Rincian", ["Tanggal", "Jenis", "Tanda", "Orang", "Pencatat", "Isi", "Pcs", "Kain"], baris.map(b => `<tr>${td_(fmtTgl(b.tgl))}${td_(escH(b.jenis))}${td_(escH(b.tanda), b.tanda !== "Untuk stok")}${td_(escH(b.orang))}${td_(escH(b.pencatat))}${td_(escH(b.ket))}${td_(b.pcs)}${td_(b.meter ? b.meter.toFixed(1) + " m" : "-")}</tr>`))}`;
+}
+function auditExcel() {
+  if (!_audit) return toast("Tampilkan dulu", "w");
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(_audit.baris.map(b => ({ Tanggal: b.tgl, Jenis: b.jenis, Tanda: b.tanda, Orang: b.orang, Pencatat: b.pencatat, Isi: b.ket, Pcs: b.pcs, "Kain (m)": b.meter || "" }))), "Tanpa order");
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(_audit.lebih.map(x => ({ Order: x.o.orderNumber, Customer: x.o.customerName, Pesanan: x.o.totalQty, Digunting: x.gunting, "Disetor jahit": x.jahit }))), "Melebihi pesanan");
+  XLSX.writeFile(wb, `audit-tanpa-order_${_audit.dari}_${_audit.sampai}.xlsx`);
 }
 // ── ORDER BAJU: daftar order Konveksi dari Custom Order (lewat Worker) + gambar desain. Dibuka semua akun YH, termasuk peran penjahit ──
 async function loadOrderBaju(paksa) {
