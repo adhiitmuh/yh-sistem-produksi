@@ -3412,7 +3412,8 @@ async function pilihDariKatalog(setelah) {
 }
 // Nama kain dari katalog otomatis masuk Daftar Nama Kain
 async function pastikanNamaKain(nama) {
-  if (!(settings.kain || []).find(k => k.nama.toLowerCase() === nama.toLowerCase())) { settings.kain = [...(settings.kain || []), { nama }]; await saveSettings(); loadKainList() }
+  // Hanya field kain yang diubah (arrayUnion) — staf gudang boleh menambah nama kain, bukan menulis ulang seluruh pengaturan (rules)
+  if (!(settings.kain || []).find(k => k.nama.toLowerCase() === nama.toLowerCase())) { settings.kain = [...(settings.kain || []), { nama }]; await db.collection("config").doc("settings").update({ kain: firebase.firestore.FieldValue.arrayUnion({ nama }) }); loadKainList() }
 }
 // Tombol besar menampilkan kain & warna yang dipilih
 function kmTampilPilihan() {

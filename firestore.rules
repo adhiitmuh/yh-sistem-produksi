@@ -1,26 +1,79 @@
 // Firestore Rules project yh-sistem-produksi.
 // Belum ada CI untuk project ini: salin isi file ini ke Firebase Console → Firestore → Rules → Publish,
-// dan simpan perubahan yang sama di file ini.
+// dan simpan perubahan yang sama di file ini. Uji dulu dengan emulator (lihat CLAUDE.md).
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Staf YH: login Portal → token dari Worker /yh/token (klaim yh, role dari Portal).
+    // Token dari Worker /yh/token: klaim yh, role (admin|staff|penjahit, Owner Portal = admin), owner.
     // Worker Custom Order memakai akun layanan (tidak terkena rules).
-    // Penjahit (apps.yhk.role 'penjahit') hanya melihat Order Baju lewat Worker → tidak boleh membaca/menulis database.
-    function stafYH() {
+    function login() {
       return request.auth != null && request.auth.token.yh == true && request.auth.token.role != 'penjahit';
     }
-
-    match /{document=**} {
-      allow read, write: if stafYH();
+    function admin() { return login() && request.auth.token.role == 'admin'; }
+    function owner() { return admin() && request.auth.token.get('owner', false) == true; }
+    function diatur(col) {
+      return col in ['transaksi', 'pembayaran', 'kasbon', 'koreksi_stok', 'koreksi_usulan', 'users', 'config', 'katalog_foto'];
     }
 
-    // Katalog kain publik (Custom Order katalog-kain.html): hanya baca per dokumen, tidak bisa didaftar
-    match /config/katalog_kain {
-      allow get: if true;
+    // Umum (qc, keluar, kain_masuk, kain_ambil, alih_tugas, hapus_log, opname_kain, …): staf baca/tambah/ubah, hapus hanya Admin
+    match /{col}/{id} {
+      allow read: if login() && !diatur(col);
+      allow create, update: if login() && !diatur(col);
+      allow delete: if admin() && !diatur(col);
     }
+
+    // Setoran: staf hanya menghapus input sendiri < 1 hari (aplikasi: hari yang sama); selainnya Admin
+    match /transaksi/{id} {
+      allow read, create, update: if login();
+      allow delete: if admin() || (login() && resource.data.createdBy == request.auth.uid
+        && request.time < resource.data.createdAt + duration.value(1, 'd'));
+    }
+
+    // Uang: staf hanya mengajukan (pending); verifikasi/tolak/hapus Admin
+    match /pembayaran/{id} {
+      allow read: if login();
+      allow create: if admin() || (login() && request.resource.data.status == 'pending');
+      allow update, delete: if admin();
+    }
+    match /kasbon/{id} {
+      allow read: if login();
+      allow create: if admin() || (login() && request.resource.data.status == 'pending');
+      allow update, delete: if admin();
+    }
+
+    // Koreksi stok langsung: Admin (opname) / Owner. Usulan koreksi: staf mengajukan, Owner memutuskan.
+    match /koreksi_stok/{id} {
+      allow read: if login();
+      allow write: if admin();
+    }
+    match /koreksi_usulan/{id} {
+      allow read: if login();
+      allow create: if login() && request.resource.data.status == 'pending';
+      allow update, delete: if owner();
+    }
+
+    // Akun lama YH (sebelum Portal)
+    match /users/{id} {
+      allow read, write: if admin();
+    }
+
+    // config: stok_* ditulis staf (increment); settings hanya Admin kecuali menambah nama kain; modal_data Admin
+    match /config/{docId} {
+      allow read: if login();
+      allow create, update: if admin() || (login() && docId != 'modal_data' && docId != 'settings')
+        || (login() && docId == 'settings' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['kain']));
+      allow delete: if admin();
+    }
+
+    // Katalog kain: staf (petugas katalog) ubah; hapus foto hanya Owner. Publik: baca per dokumen.
     match /katalog_foto/{id} {
+      allow get: if true;
+      allow list: if login();
+      allow create, update: if login();
+      allow delete: if owner();
+    }
+    match /config/katalog_kain {
       allow get: if true;
     }
   }
