@@ -159,7 +159,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 ## Keamanan tampilan
 - Semua teks dari input staff yang masuk HTML (innerHTML, `confirm2`, `showConfirm`) wajib `escH(...)`. `toast`/`showAlert` memakai textContent (tanpa escH). Foto di `fotoThumb` hanya `data:image/` atau `https://`.
 - Fungsi khusus Admin mengecek `role` sendiri (jangan hanya disembunyikan di menu). Logout juga `firebase.auth().signOut()` (sesi data YH).
-- Rules Firestore YH masih TERBUKA sampai `YH_SERVICE_ACCOUNT_KEY` ada di Worker; rencana kunci: tulis stok/approval lewat Worker, rules per koleksi (lihat audit 22 Des 2026).
+- Rules Firestore YH (`firestore.rules`, sejak 2 Jan 2027): semua koleksi hanya untuk token berklaim `yh` (Worker `/yh/token`, secret `YH_SERVICE_ACCOUNT_KEY` terpasang); publik hanya `get` `config/katalog_kain` & `katalog_foto/{id}` (katalog customer). Belum ada CI: ubah file → tempel di Console → Publish. Langkah berikut: rules per koleksi/peran (penjahit hanya baca).
 
 ## Staff tidak melihat uang & hitung kain buta (keputusan Owner 22 Des 2026)
 - `body.staf` (bukan Admin) → `.uang` disembunyikan (CSS) + isian upah (`.ibu`) disembunyikan. Uang baru di layar → beri class `uang` atau cek `role === "admin"`.
@@ -178,7 +178,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - `IZIN_GUDANG` kini juga `gunting`, `ambil`, `jahit`, `qc`, `keluar` (`IZIN_TUGAS`). Selama belum ada petugas di `settings.gudang` yang dicentang untuk tugas itu → semua staff boleh (perilaku lama); begitu ada → hanya petugas itu + Admin (`petugasTugas`, `bolehGudang`). Petugas lama tanpa `izin` = `IZIN_LAMA` (kainMasuk, ambilKain, bahan) saja. Kartu form tiap halaman `.khusus-gudang[data-izin]` + info `.khusus-gudang-info` (nama petugas di `.nama-petugas`); `submitGunting/Ambil/Jahit/QC/Keluar` juga mengecek.
 - Peran Portal `apps.yhk.role = 'penjahit'` → `role = 'penjahit'` di app: hanya halaman 👕 Order Baju (`go()` mengalihkan, `body.penjahit-saja` menyembunyikan menu lain), `bolehGudang` selalu false. Worker: `authYh(req, env, baca)` menolak penjahit di endpoint tulis (hanya `/yh/orders` & `/yh/token` baca=true).
 - 👕 Order Baju (`s-order`, `loadOrderBaju`/`renderOrderBaju`): order Konveksi berjalan dari Worker `/yh/orders` — sekarang ikut `designFiles` (https), `notes` & item `varian/ukuran/namaCustom/notes` (nomor HP disamarkan, tanpa harga/kontak). Gambar → `openLb`, PDF → tautan.
-- Pembatasan ini masih di sisi aplikasi; rules YH terbuka sampai `YH_SERVICE_ACCOUNT_KEY` dipasang.
+- Pembatasan per peran (penjahit, staff) masih di sisi aplikasi; rules baru membedakan login YH vs publik.
 
 ## 🕵️ Audit — kerja tanpa order (khusus Owner)
 Menu `#audit` (`.hanya-owner`, `go()` mengalihkan non-Owner). `loadAudit()` membaca `kain_ambil`, `transaksi` (gunting/ambil/jahit) & `keluar` dalam rentang tanggal:

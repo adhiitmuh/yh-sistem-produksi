@@ -1,0 +1,26 @@
+// Firestore Rules project yh-sistem-produksi.
+// Belum ada CI untuk project ini: salin isi file ini ke Firebase Console → Firestore → Rules → Publish,
+// dan simpan perubahan yang sama di file ini.
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Staf YH: login Portal → token dari Worker /yh/token (klaim yh, role dari Portal).
+    // Worker Custom Order memakai akun layanan (tidak terkena rules).
+    function stafYH() {
+      return request.auth != null && request.auth.token.yh == true;
+    }
+
+    match /{document=**} {
+      allow read, write: if stafYH();
+    }
+
+    // Katalog kain publik (Custom Order katalog-kain.html): hanya baca per dokumen, tidak bisa didaftar
+    match /config/katalog_kain {
+      allow get: if true;
+    }
+    match /katalog_foto/{id} {
+      allow get: if true;
+    }
+  }
+}
