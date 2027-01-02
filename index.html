@@ -1558,7 +1558,7 @@ function applyRole() {
   const loggedIn = role === "admin" || role === "staff" || role === "penjahit";
 
   if (role === "admin") {
-    pill.textContent = "⚡ Admin"; pill.className = "rp rpa";
+    pill.textContent = isOwner ? "👑 Owner" : "⚡ Admin"; pill.className = "rp rpa";   // Owner Portal = hak Admin + khusus Owner
     btn.textContent = "🚪 Logout"; btn.onclick = doLogout;
   } else if (role === "staff" || role === "penjahit") {
     pill.textContent = (role === "penjahit" ? "🪡 " : "👷 ") + (unama || "Staff"); pill.className = "rp rps";
