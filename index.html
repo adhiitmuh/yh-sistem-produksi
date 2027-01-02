@@ -1868,6 +1868,8 @@ function loadTheme() {
 
 // ── LOAD ALL (setelah login) ──────────────────────────────────────────────────
 async function loadAll() {
+  // Penjahit: hanya Order Baju (data dari Worker /yh/orders) — tidak membaca database YH sama sekali (rules menolak)
+  if (role === "penjahit") { go("order"); return; }
   await loadSettings();
   terapkanGudang(); renderGudangTags();
   document.getElementById("hdrDate").textContent = new Date().toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});

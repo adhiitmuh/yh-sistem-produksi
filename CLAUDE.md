@@ -178,7 +178,7 @@ Push ke `main` → otomatis live di GitHub Pages (biasanya 1-2 menit).
 - `IZIN_GUDANG` kini juga `gunting`, `ambil`, `jahit`, `qc`, `keluar` (`IZIN_TUGAS`). Selama belum ada petugas di `settings.gudang` yang dicentang untuk tugas itu → semua staff boleh (perilaku lama); begitu ada → hanya petugas itu + Admin (`petugasTugas`, `bolehGudang`). Petugas lama tanpa `izin` = `IZIN_LAMA` (kainMasuk, ambilKain, bahan) saja. Kartu form tiap halaman `.khusus-gudang[data-izin]` + info `.khusus-gudang-info` (nama petugas di `.nama-petugas`); `submitGunting/Ambil/Jahit/QC/Keluar` juga mengecek.
 - Peran Portal `apps.yhk.role = 'penjahit'` → `role = 'penjahit'` di app: hanya halaman 👕 Order Baju (`go()` mengalihkan, `body.penjahit-saja` menyembunyikan menu lain), `bolehGudang` selalu false. Worker: `authYh(req, env, baca)` menolak penjahit di endpoint tulis (hanya `/yh/orders` & `/yh/token` baca=true).
 - 👕 Order Baju (`s-order`, `loadOrderBaju`/`renderOrderBaju`): order Konveksi berjalan dari Worker `/yh/orders` — sekarang ikut `designFiles` (https), `notes` & item `varian/ukuran/namaCustom/notes` (nomor HP disamarkan, tanpa harga/kontak). Gambar → `openLb`, PDF → tautan.
-- Pembatasan per peran (penjahit, staff) masih di sisi aplikasi; rules baru membedakan login YH vs publik.
+- Penjahit dikunci juga di rules (`token.role != 'penjahit'` → tidak bisa baca/tulis database YH); `loadAll` untuk penjahit langsung ke Order Baju tanpa membaca Firestore (data order dari Worker). Pembatasan staff vs Admin masih di sisi aplikasi.
 
 ## 🕵️ Audit — kerja tanpa order (khusus Owner)
 Menu `#audit` (`.hanya-owner`, `go()` mengalihkan non-Owner). `loadAudit()` membaca `kain_ambil`, `transaksi` (gunting/ambil/jahit) & `keluar` dalam rentang tanggal:

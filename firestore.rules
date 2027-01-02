@@ -7,8 +7,9 @@ service cloud.firestore {
 
     // Staf YH: login Portal → token dari Worker /yh/token (klaim yh, role dari Portal).
     // Worker Custom Order memakai akun layanan (tidak terkena rules).
+    // Penjahit (apps.yhk.role 'penjahit') hanya melihat Order Baju lewat Worker → tidak boleh membaca/menulis database.
     function stafYH() {
-      return request.auth != null && request.auth.token.yh == true;
+      return request.auth != null && request.auth.token.yh == true && request.auth.token.role != 'penjahit';
     }
 
     match /{document=**} {
